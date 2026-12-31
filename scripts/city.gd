@@ -21,7 +21,7 @@ func _ready():
 		Art.collider(self,Vector3(b[0],b[2]*.5,b[1]),Vector3(b[3],b[2],b[4]))
 	for side in [-1,1]:
 		box(Vector3(135*side,.6,0),Vector3(.5,1.2,271),"ff7649",true)
-		box(Vector3(0,.6,135*side),Vector3(271,1.2,.5),"ff7649",true)
+		if side<0: box(Vector3(0,.6,135*side),Vector3(271,1.2,.5),"ff7649",true)
 	for road in [-66,0,66]:
 		for j in range(-21,22):
 			if abs(j*6-round(j*6.0/66)*66)<8: continue
@@ -31,6 +31,7 @@ func _ready():
 		for k in range(-5,6):
 			var h = .16*cos(k*.28)
 			box(Vector3(0,h/2,z+k*.26),Vector3(11,h,.26),"ffc145" if k%2 else "202639")
+	south()
 	street_details()
 	skyline()
 	var batch = MultiMeshInstance3D.new()
@@ -55,6 +56,7 @@ func _ready():
 	e = Environment.new()
 	e.background_mode=Environment.BG_SKY
 	e.sky=Sky.new()
+	e.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	e.sky.sky_material=ProceduralSkyMaterial.new()
 	e.sky.sky_material.sky_top_color=Color("2870e0")
 	e.sky.sky_material.sky_horizon_color=Color("98c8ed")
@@ -111,6 +113,7 @@ func street_details():
 	add_child(bulbs)
 
 func setup_lighting(g):
+	neighborhood()
 	game=g
 	game.bike.add_child(lamp)
 	lamp.position=Vector3(0,1.1,-1.64)
@@ -122,6 +125,7 @@ func setup_lighting(g):
 	update_light()
 
 func _process(dt):
+	if game!=null and not game.homes.inside: stroll(dt)
 	if mode!=0 or game==null: return
 	clock=fmod(clock+dt/240.0,1.0)
 	step+=dt
@@ -185,3 +189,102 @@ func skyline():
 		sign.pixel_size=.006
 		sign.outline_size=0
 		sign.visibility_range_end=72
+
+var walkers=[]
+var street_clock=0.0
+
+func neighborhood():
+	for street in [-66,0,66]:
+		for side in [-1,1]:
+			for block in [-33,33]:
+				var body=Node3D.new()
+				add_child(body)
+				body.position=Vector3(street+side*7.12,.23,block)
+				var shirt=["146b68","e45629","5654a9","ffb627"][walkers.size()%4]
+				Art.part(body,Vector3(0,1.13,0),Vector3(.43,.67,.28),shirt,2)
+				Art.part(body,Vector3(0,1.55,0),Vector3(.27,.33,.27),"a56443",2)
+				Art.part(body,Vector3(0,1.67,.02),Vector3(.29,.17,.3),"352337",2)
+				for sign_x in [-1,1]:
+					for leg in [true,false]:
+						var joint=Node3D.new()
+						body.add_child(joint)
+						joint.position=Vector3(sign_x*(.1 if leg else .228),.86 if leg else 1.37,0)
+						var length=.84 if leg else .56
+						Art.part(joint,Vector3(0,-length*.5,0),Vector3(.143,length,.168),"203754" if leg else "a56443",1)
+				walkers.append([body,block])
+	for x in [-66,0,66]:
+		for z in [-66,0,66]:
+			var sign_board=Label3D.new()
+			sign_board.text=["VILA NORTE","CENTRO","JD. IPÊ"][int(z/66)+1]
+			sign_board.font_size=36
+			sign_board.pixel_size=.006
+			sign_board.position=Vector3(x+7.3,3.6,z+7.38)
+			sign_board.visibility_range_end=45
+			add_child(sign_board)
+
+func stroll(dt):
+	street_clock+=dt
+	for i in walkers.size():
+		var person=walkers[i][0]
+		var t=street_clock*(1.12+.13*(i%4))+i*13
+		person.position.z=walkers[i][1]+absf(fposmod(t,76)-38)-19
+		person.visible=person.position.distance_squared_to(game.camera.global_position)<45*45
+		if not person.visible: continue
+		person.rotation.y=PI if fposmod(t,76)>38 else 0
+		var swing=sin(t*4.6)*.41
+		for j in 4:
+			person.get_child(3+j).rotation.x=swing*(1 if j==0 or j==3 else -1)
+
+# Southern extension, with a service lane and a central meeting square.
+const SHOPS=["Oficina","Posto","Concessionária","Entregas"]
+const STOPS=[Vector3(-33,0,162),Vector3(-14,0,162),Vector3(14,0,162),Vector3(33,0,162)]
+
+func south():
+	box(Vector3(0,-.11,164),Vector3(98,.22,59),"414c5a",true)
+	for side in [-1,1]:
+		box(Vector3(side*48,.65,164),Vector3(.5,1.3,59),"557579",true)
+		box(Vector3(side*71,.65,135),Vector3(130,1.3,.5),"557579",true)
+	box(Vector3(0,.65,193),Vector3(96,1.3,.5),"557579",true)
+	for i in STOPS.size():
+		var p=STOPS[i]
+		var color=["ec572c","20a67d","148fc7","fdac3c"][i]
+		box(p+Vector3(0,3,10),Vector3(16,6,8),"223749",true)
+		box(p+Vector3(0,4.9,5.8),Vector3(16,1.65,.55),color)
+		for x in [-5,0,5]:
+			box(p+Vector3(x,1.95,5.94),Vector3(4.6,3.9,.18),"618796")
+			box(p+Vector3(x,.025,0),Vector3(.11,.02,8),color)
+		var sign_board=Label3D.new()
+		sign_board.text=SHOPS[i].to_upper()
+		sign_board.font_size=58
+		sign_board.pixel_size=.021
+		sign_board.position=p+Vector3(0,4.88,5.48)
+		sign_board.rotation.y=PI
+		add_child(sign_board)
+		if i==1:
+			box(p+Vector3(0,4,1),Vector3(14,.3,9),color)
+			for side in [-1,1]:
+				box(p+Vector3(side*5,1.95,1),Vector3(.4,4,.4),"e9e4de",true)
+				box(p+Vector3(side*5,.86,0),Vector3(1,1.72,.8),color,true)
+	for i in range(-7,8):
+		box(Vector3(i*6,.02,151),Vector3(3,.02,.12),"ffc140")
+		if abs(i)<2: continue
+		var p=Vector3(i*6,0,140)
+		var height=3.6+abs(i*7)%4
+		box(p+Vector3.UP*height*.5,Vector3(5.8,height,6),["de794c","87a997","f8c770"][abs(i)%3],true)
+		box(p+Vector3.UP*height,Vector3(6,.2,6.35),"a84026")
+		box(p+Vector3(-1.3,1.2,3),Vector3(1.3,2.4,.1),"683125")
+		box(p+Vector3(1,1.7,3),Vector3(1.8,1.35,.1),"25435e")
+		box(p+Vector3(0,height+.65,0),Vector3(1.7,1.3,1.7),"3262bc")
+	for i in 3:
+		var display=Node3D.new()
+		add_child(display)
+		display.position=Vector3(-3+i*3,.03,169)
+		display.rotation.y=.4
+		Art.bike(display,i,Color(["ee4422","fac82a","00dba0"][i]))
+		Art.collider(self,display.position+Vector3(0,.55,-.7),Vector3(1,1.1,2.2))
+
+func nearby_shop():
+	if not game.riding() or game.speed>.4 or game.avenue.active or game.career.route>=0: return -1
+	for i in STOPS.size():
+		if game.bike.position.distance_to(STOPS[i])<5: return i
+	return -1

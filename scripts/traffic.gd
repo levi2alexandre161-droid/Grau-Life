@@ -44,24 +44,36 @@ func setup(owner_game):
 		car.collision_layer=0
 		car.collision_mask=0
 		car.hide()
-		Art.collider(car,Vector3(0,.77,0),Vector3(1.86,1.5,4.04))
-		Art.part(car,Vector3(0,.63,0),Vector3(1.87,.65,4.04),paint)
-		var length=[1.87,2.64,2.2][i%3]
-		Art.part(car,Vector3(0,.55,-2.028),Vector3(1.1,.22,.06),"141d2a")
-		if i%3==1:
-			Art.part(car,Vector3(0,1.63,.16),Vector3(1.34,.26,1.95),"31394b")
-		if i%3==2:
-			Art.part(car,Vector3(0,1.04,1.78),Vector3(1.88,.1,.37),"151c2b")
-		Art.part(car,Vector3(0,1.18,.18),Vector3(1.68,.59,length),"1a3148")
-		Art.part(car,Vector3(0,1.48,.18),Vector3(1.75,.12,length),paint)
-		for side in [-1,1]:
-			Art.part(car,Vector3(side*.845,1.18,.16),Vector3(.06,.55,.14),"121929")
-			for axle in [-1,1]:
-				var wheel=Art.part(car,Vector3(.89*side,.34,1.28*axle),Vector3(.68,.22,.68),"101522",1)
-				wheel.rotation.z=PI/2
-				var light=Art.part(car,Vector3(side*.61,.73,axle*2.03),Vector3(.49,.16,.055),"fff5be" if axle<0 else "ff2434")
-				light.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-				if axle>0: lamps.append(light)
+		if i in [3,9]:
+			Art.collider(car,Vector3(0,.88,0),Vector3(.77,1.75,2.1))
+			var frame=Node3D.new()
+			car.add_child(frame)
+			frame.position.z=.73
+			var parts=Art.bike(frame,1,Color(paint))
+			var pilot=preload("res://scripts/rider.gd").new()
+			frame.add_child(pilot)
+			pilot.pose(1,false,0,false,0,0,0,0,0)
+			lamps.append(parts[0].get_node("Stop"))
+			car.set_meta("wheels",parts[1])
+		else:
+			Art.collider(car,Vector3(0,.77,0),Vector3(1.86,1.5,4.04))
+			Art.part(car,Vector3(0,.63,0),Vector3(1.87,.65,4.04),paint)
+			var length=[1.87,2.64,2.2][i%3]
+			Art.part(car,Vector3(0,.55,-2.028),Vector3(1.1,.22,.06),"141d2a")
+			if i%3==1:
+				Art.part(car,Vector3(0,1.63,.16),Vector3(1.34,.26,1.95),"31394b")
+			if i%3==2:
+				Art.part(car,Vector3(0,1.04,1.78),Vector3(1.88,.1,.37),"151c2b")
+			Art.part(car,Vector3(0,1.18,.18),Vector3(1.68,.59,length),"1a3148")
+			Art.part(car,Vector3(0,1.48,.18),Vector3(1.75,.12,length),paint)
+			for side in [-1,1]:
+				Art.part(car,Vector3(side*.845,1.18,.16),Vector3(.06,.55,.14),"121929")
+				for axle in [-1,1]:
+					var wheel=Art.part(car,Vector3(.89*side,.34,1.28*axle),Vector3(.68,.22,.68),"101522",1)
+					wheel.rotation.z=PI/2
+					var light=Art.part(car,Vector3(side*.61,.73,axle*2.03),Vector3(.49,.16,.055),"fff5be" if axle<0 else "ff2434")
+					light.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+					if axle>0: lamps.append(light)
 		tails.append(lamps)
 		cars.append(car)
 		var span=SIDE if i<COLORS.size() else INNER
@@ -114,6 +126,8 @@ func tick(dt):
 		if near_player(car.position+forward*2.4,3.35) or gap<5.5: pace[i]=0
 		for light in tails[i]:
 			light.material_override.albedo_color=Color("ff7662" if stopping else "a31126")
+		if car.has_meta("wheels"):
+			for wheel in car.get_meta("wheels"): wheel.rotate_x(-pace[i]*dt/.32)
 		var before=car.position
 		travel[i]=fposmod(travel[i]+dt*pace[i],span*4)
 		car.transform=lane(i)

@@ -3,3 +3,6 @@ exports/*
 !exports/.gdignore
 *.zip
 *.apk
+
+.venv/
+__pycache__/

@@ -1,8 +1,36 @@
-# Grau Life • Beta 07
+# Grau Life • Beta 08
 
-Simulador urbano em terceira e primeira pessoa, em GDScript para Godot **4.7.2 Standard**. A raiz do repositório já é a pasta do projeto. Importe `project.godot` no gerenciador, espere a importação e use F5. Escolha **Jogar** ou Enter. Não há dependências de plugins, login ou serviços externos.
+Simulador urbano em terceira e primeira pessoa, em GDScript para Godot **4.7.2 Standard**. A raiz do repositório já é a pasta do projeto. Importe `project.godot` no gerenciador, espere a importação e use F5. Escolha **Jogar** ou Enter. O modo individual dispensa plugins, login e serviços externos.
 
-## Pilotagem da Beta 07
+## Beta 08 • Vila Sul
+
+Em **Cidade → Partir • Vila Sul**, siga em frente entre as casas até a praça das motos. Também dá para chegar seguindo a avenida central para o sul. Estacione a menos de cinco metros das marcas laranja no minimapa e toque no nome do comércio ou aperte H. A oficina abre as peças, a concessionária abre o catálogo das três motos gratuitas e Entregas abre os trabalhos. Essas opções retornam ao fluxo do menu. No posto, 10 GL compram 9% de força adicional por 90 segundos em movimento. O aditivo dura apenas na sessão e fica suspenso no Desafio da Avenida.
+
+### Pilotagem avançada
+
+- O câmbio automático tem seis marchas. As barras indicam a fração do limite de giro de cada modelo. A embreagem (X ou EMBR.) desacopla a aceleração. Segure antes de acelerar parado, solte em giro alto para sair mais forte. O corte reduz o giro e o volume do motor.
+- Z ou TRÁS aciona só o freio traseiro. Dose por toques para corrigir o grau sem cancelar a aceleração automática.
+- RL assistido. Acima de 33 km/h com as duas rodas no chão, segure freio e mola (S + M). Solte para baixar a traseira.
+- Durante o grau estabilizado, segure Mola e toque Pose (M + T) para alternar Cadeira e Surfe. Toque Pose sem Mola para voltar ao ciclo básico.
+- Raspão. Acima de 72° e 25,2 km/h aparecem faíscas e o bônus de 195 pontos por segundo. A queda ocorre a 79°, ou antes em uma curva rápida. O efeito usa o ângulo como aproximação de contato.
+
+### Encontro por link • experimental
+
+O modo individual funciona em hospedagem estática. Para salas, use o **projeto completo** e os arquivos Web extraídos em `exports/web/`. A partir da raiz do projeto, em Python 3.11 ou posterior, execute
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r server/requirements.txt
+.venv/bin/python server/ride.py
+```
+
+Abra `http://127.0.0.1:8080/?sala=vila` em dois navegadores, toque Jogar e afaste uma moto da outra. Para uma rede local confiável, inicie com `HOST=0.0.0.0 PORT=8080 .venv/bin/python server/ride.py` e substitua 127.0.0.1 pelo IP local do servidor. Use o mesmo nome de sala, de 1 a 24 letras ASCII, números, hífen ou sublinhado. Sem parâmetro o jogo permanece individual. Em HTTPS o proxy precisa encaminhar WebSocket em /ride/.
+
+Cada grupo aceita até seis conexões. O indicador mostra seu número, a ocupação e o melhor grau pousado entre os conectados. Posição, modelo, cor, pose, inclinação e recorde da sessão são enviados ao servidor. As motos remotas são visuais, sem colisão, ocultas quando coincidem no mesmo ponto, em pausa ou a pé. Trânsito, relógio e progresso continuam locais. Os tempos são informados pelos clientes. Não há autenticação, proteção contra trapaça, servidor público ou classificação persistente. Use com pessoas de confiança.
+
+Para testar a sala localmente use `PORT=8098 python3 server/ride.py` no ambiente com aiohttp e, em outro terminal, `godot --headless --script tests/group.gd`. Para testar pilotagem avançada, posto e acesso sul, use `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/stunts.gd`. Use perfis descartáveis para todos os testes.
+
+## Pilotagem básica
 
 Segure **Grau** para acelerar e empinar. Com o mesmo dedo, arraste para cima para puxar mais ou para baixo para baixar a frente. Volte ao centro para deixar a assistência equilibrar. Os comandos de pose e ajuste aparecem durante o grau. Para engatar a ré, pare, solte o freio e aperte novamente.
 
@@ -45,11 +73,11 @@ As motos compartilham chassi, rodas, piloto e colisores. Os perfis são fictíci
 
 Em Garagem → Piloto, escolha uma das sete cores de capacete e uma das sete cores de jaqueta. A prévia gira com o piloto montado. As 49 combinações ficam disponíveis desde o início e o conjunto selecionado é salvo automaticamente.
 
-Durante o grau, use **Pose** ou **T** para alternar entre Sentado, Em pé, Lateral, Uma mão e Asa (pernas abertas). Estabilize a frente entre 32° e 70° acima de 29 km/h. Mantenha cada pose por pelo menos 0,3 segundo nessa faixa. Os cinco pontos sob o velocímetro acendem conforme você completa poses diferentes. Repetir uma pose mantém a sequência sem contar duas vezes. Pouse para receber o bônus de 100, 300, 600 ou 1.000 pontos por duas, três, quatro ou cinco poses. O recorde de poses com pouso aparece em Cidade.
+Durante o grau, use **Pose** ou **T** para alternar entre Sentado, Em pé, Lateral, Uma mão e Asa (pernas abertas). Estabilize a frente entre 32° e 70° acima de 29 km/h. Mantenha cada pose por pelo menos 0,3 segundo nessa faixa. Os sete pontos sob o velocímetro acendem conforme você completa poses diferentes. Repetir uma pose mantém a sequência sem contar duas vezes. Pouse para receber o bônus de 100, 300, 600, 1.000, 1.500 ou 2.100 pontos por duas a sete poses. O recorde de poses com pouso aparece em Cidade.
 
 ## Trânsito
 
-Doze carros percorrem dois circuitos em sentidos opostos nas avenidas externas do passeio livre. O minimapa mostra os carros em laranja. Use Cidade → Trânsito para ligar ou desligar. O ajuste é salvo e o Desafio da Avenida sempre fica sem trânsito. Carros param quando encontram o jogador à frente. O impacto leva em conta a velocidade relativa e a direção do contato. Se um carro ocupar o último ponto de recuperação, o jogo volta à largada. A simulação usa uma rota fixa, sem ultrapassagens ou navegação por toda a cidade.
+Dez carros e duas motos percorrem dois circuitos em sentidos opostos nas avenidas externas do passeio livre. O minimapa mostra os carros em laranja. Use Cidade → Trânsito para ligar ou desligar. O ajuste é salvo e o Desafio da Avenida sempre fica sem trânsito. Carros param quando encontram o jogador à frente. O impacto leva em conta a velocidade relativa e a direção do contato. Se um carro ocupar o último ponto de recuperação, o jogo volta à largada. A simulação usa uma rota fixa, sem ultrapassagens ou navegação por toda a cidade.
 
 ## Cidade e exploração
 
@@ -112,6 +140,6 @@ Após importar, execute `godot --headless --fixed-fps 60 --script tests/smoke.gd
 
 Para repetir os testes de dinâmica use `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/handling.gd`. São 15 verificações, incluindo os sentidos do trânsito, aceleração, curva, ajuste por toque, roda livre, pouso, suspensão e ré. A lógica de pilotagem está em `scripts/dynamics.gd`.
 
-Executado no Godot 4.7.2 em Linux: importação, execução da cena, 96 verificações de spawn, câmeras, molejo, descer, deslocamento a pé, pulo, montar, dois toques simulados, deslocamento do minimapa, rodas, cinco poses, freio/pontos, curva, lombada, ragdoll, repouso, recuperação, travessia central e impacto, segunda recuperação e pausa. A Beta 06 inclui 21 verificações de pagamentos, peças, saldo, imóveis, interiores e entregas. Além das 96 verificações, o teste de direção percorre Reta, Bairro e Circuito com aceleração, curvas e frenagem simuladas, com trânsito desativado. Para reproduzir em Linux use `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/routes.gd`. A Beta 05 acrescenta 15 verificações da personalização, das novas poses, das sequências e do trânsito, incluindo colisão com carro e recuperação. A Beta 04 adiciona 22 verificações de comando único, soltura e frenagem, iluminação, posições das nove medalhas, progresso, recorde de distância e desbloqueio da pintura. Seis verificações cobrem a garagem, troca de modelos, cores, gravação e retorno ao jogo. Nove verificações cobrem a distância, os controles, a tela da prova, os arcos e dados da amostra de áudio, slalom e multiplicador, pouso e recorde, reinício, passagem sem grau, queda e volta ao passeio livre. Exportação release e teste visual no Chromium com WebGL 2 por software, menu e controles por toque simulado. Não medimos desempenho real em celular, não testamos APK nem todas as esquinas, poses e combinações de tela.
+Executado no Godot 4.7.2 em Linux: importação, execução da cena, 96 verificações de spawn, câmeras, molejo, descer, deslocamento a pé, pulo, montar, dois toques simulados, deslocamento do minimapa, rodas, cinco poses, freio/pontos, curva, lombada, ragdoll, repouso, recuperação, travessia central e impacto, segunda recuperação e pausa. A Beta 06 inclui 21 verificações de pagamentos, peças, saldo, imóveis, interiores e entregas. Além das 96 verificações, o teste de direção percorre Reta, Bairro e Circuito com aceleração, curvas e frenagem simuladas, com trânsito desativado. Para reproduzir em Linux use `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/routes.gd`. A Beta 05 acrescenta 15 verificações da personalização, das novas poses, das sequências e do trânsito, incluindo colisão com carro e recuperação. A Beta 04 adiciona 22 verificações de comando único, soltura e frenagem, iluminação, posições das nove medalhas, progresso, recorde de distância e desbloqueio da pintura. Seis verificações cobrem a garagem, troca de modelos, cores, gravação e retorno ao jogo. Nove verificações cobrem a distância, os controles, a tela da prova, os arcos e dados da amostra de áudio, slalom e multiplicador, pouso e recorde, reinício, passagem sem grau, queda e volta ao passeio livre. Na Beta 07 houve exportação release e teste visual no Chromium com WebGL 2 por software, menu e controles por toque simulado. Não medimos desempenho real em celular, não testamos APK nem todas as esquinas, poses e combinações de tela.
 
 Física assistida com corpo cinemático, suspensão visual de duas molas e altura analítica das lombadas. O colisor permanece estável durante o grau. O piloto é estilizado e as juntas simplificadas podem produzir interseções nas transições. O retorno após a reação reposiciona no último trecho seguro. Colisores conservadores podem bloquear partes livres dos lotes. O mapa é esquemático. A conversão do material pelo importador pode alterar o brilho original.

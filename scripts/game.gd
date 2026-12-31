@@ -26,7 +26,7 @@ var speed=0.0
 var steer=0.0
 var pitch=0.0
 var omega=0.0
-const POSES=["Sentado","Em pé","Lateral","Uma mão","Asa"]
+const POSES=["Sentado","Em pé","Lateral","Uma mão","Asa","Cadeira","Surfe"]
 var career=preload("res://scripts/career.gd").new()
 var homes=preload("res://scripts/homes.gd").new()
 var load_shift=0.0
@@ -78,6 +78,8 @@ func cancel_lift():
 	throttle=0
 	lift_locked=Input.is_action_pressed("lift")
 
+var group=preload("res://scripts/group.gd").new()
+var sparks=CPUParticles3D.new()
 var motor=preload("res://scripts/motor.gd").new()
 var avenue=preload("res://scripts/avenue.gd").new()
 var streak=0.0
@@ -119,6 +121,21 @@ func _ready():
 	tour.setup(self)
 	city.setup_lighting(self)
 	add_child(motor)
+	bike.add_child(sparks)
+	sparks.emitting=false
+	sparks.position=Vector3(0,.043,.38)
+	sparks.amount=30
+	sparks.lifetime=.23
+	sparks.direction=Vector3(0,.46,1)
+	sparks.spread=25
+	sparks.initial_velocity_min=2
+	sparks.initial_velocity_max=6
+	sparks.gravity=Vector3.DOWN*12
+	sparks.mesh=BoxMesh.new()
+	sparks.mesh.size=Vector3(.018,.018,.115)
+	sparks.mesh.material=StandardMaterial3D.new()
+	sparks.mesh.material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	sparks.mesh.material.albedo_color=Color("ffbd42")
 	sound=settings.get_value("ui","sound",true)
 	avenue.record=settings.get_value("avenue","best",0)
 	add_child(bike)
@@ -143,6 +160,7 @@ func _ready():
 	camera.far=410
 	hud.game=self
 	add_child(hud)
+	add_child(group)
 	place_rider(0,0)
 	update_camera(1)
 	showroom()
@@ -169,6 +187,7 @@ func finish(landed=true):
 		best_time=maxf(best_time,timer)
 		if landed:
 			tour.record(int(distance))
+			if not avenue.active and group.room!="": group.best=maxf(group.best,timer)
 			points+=combo_bonus()
 			career.landing(distance,combo.size(),points)
 			best_combo=maxi(best_combo,combo.size())
@@ -309,6 +328,8 @@ func _physics_process(dt):
 			var pain=1.0 if state==State.PAIN else 1-smoothstep(0,.85,elapsed)
 			rider.pose(dt,true,0,false,1,0,0,0,pain)
 			if state==State.RISE and elapsed>.9: recover()
+	sparks.emitting=riding() and pitch>=72 and speed>7
+	if sparks.emitting: points+=dt*195
 	motor.update_motor(self,dt)
 	update_camera(dt)
 
@@ -353,13 +374,17 @@ func drive(dt):
 		multiplier=1+minf(streak*.4,1.5)+style*.25
 		points+=dt*multiplier*(40+maxf(0,100-absf(pitch-54)*4-absf(omega)*.3))
 		if Input.is_action_just_pressed("trick") and speed>8 and pitch>32 and pitch<70 and absf(omega)<36:
-			style=(style+1)%POSES.size()
+			if Input.is_action_pressed("bounce"):
+				style=6 if style==5 else 5
+			else:
+				style=(style+1)%5 if style<5 else 0
 			pose_time=0
 		if speed<7 or pitch<26: style=0
 		count_pose(dt)
 	state=State.TRICK if style else (State.WHEELIE if pitch>0 else State.RIDE)
 	pivot.basis=Basis(Vector3.BACK,ride.roll-rider.side*.12)*Basis(Vector3.RIGHT,deg_to_rad(pitch))
 	pivot.position=Vector3.UP*.32-pivot.basis.y*.32
+	ride.stoppie(self,dt,brake)
 	ride.suspension(self,dt)
 	place_rider(dt,0)
 

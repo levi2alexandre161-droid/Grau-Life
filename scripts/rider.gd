@@ -30,6 +30,8 @@ func joint(a,b,pole,length):
 	var reach_sq=a.distance_squared_to(b)*.25
 	return (a+b)*.5+outward*sqrt(maxf(.001,length*length-reach_sq))
 
+var chair=0.0
+var surf=0.0
 var stand = 0.0
 var side = 0.0
 var blend = 1.0
@@ -86,6 +88,8 @@ func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 		landing=0
 		bend=0
 		fork=0
+	chair=move_toward(chair,float(style==5),dt*2.8)
+	surf=move_toward(surf,float(style==6),dt*2.3)
 	salute=move_toward(salute,float(style==3),dt*3.8)
 	wings=move_toward(wings,float(style==4),dt*3.8)
 	stand=move_toward(stand,float(style==1),dt*3)
@@ -93,8 +97,9 @@ func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 	var swing=sin(stride)*min(1.0,pace*.4)
 	var rise=sin(mount*PI)
 	var hip=Vector3(.14*side-.058*lean,.945+.21*stand+.18*rise,-.4-.065*stand+.055*bend).lerp(Vector3(0,.87+.04*abs(swing),0),mount)
+	hip+=Vector3(0,.025*chair+.63*surf,.16*chair-.065*surf)
 	hip.y-=dip+pain*.49+.047*landing+.055*float(air)
-	var fold=.52+tuck*.24+pitch*.005+landing*.19-.12*bend
+	var fold=-.51*surf-.28*chair+.52+tuck*.24+pitch*.005+landing*.19-.12*bend
 	var shoulder=hip+Vector3(side*.13-lean*.13,.56*cos(fold)-.12*pain,-.56*sin(fold)-pain*.25)
 	shoulder.y+=sin(breathing)*.008
 	if walk:
@@ -107,10 +112,13 @@ func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 		var grip=Vector3(0,1.05,-1.14)+Vector3(s*.33,0,0).rotated(Vector3.UP,fork)
 		var hand=grip.lerp(arm+Vector3(s*.06,-.53,s*swing*.29),mount)
 		if s<0: hand=hand.lerp(arm+Vector3(-.49,.35,.08),salute)
+		hand=hand.lerp(arm+Vector3(s*.62,.1,.04),surf)
 		hand=hand.lerp(shoulder+Vector3(s*.16,.12,-.12),pain)
 		var elbow=joint(arm,hand,Vector3(s*.55,-1,.65),.34)
 		var foot=Vector3(s*.25,.36,-.49).lerp(Vector3(s*.14,.07,-s*swing*.35),mount)
 		foot=foot.lerp(hip+Vector3(.89*s,-.13,-.15),wings)
+		foot=foot.lerp(Vector3(s*.32,1.03,-1.06),chair)
+		foot=foot.lerp(Vector3(s*.09,.963,-.37+s*.157),surf)
 		if s==1: foot.y+=rise*1.03
 		if air and walk: foot.y+=.24
 		foot.y+=max(0.0,cos(stride)*s)*abs(swing)*.24*mount

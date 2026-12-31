@@ -12,6 +12,7 @@ const ROUTES=[
 ]
 const LIMIT=[25,42,60]
 const REWARD=[140,240,360]
+var boost=0.0
 var credits=250
 var owned=0
 var installed=0
@@ -103,6 +104,7 @@ func start(i):
 	beacon.show()
 
 func tick(dt):
+	if game.speed>0 and not game.avenue.active: boost=maxf(0,boost-dt)
 	duration-=dt
 	if route<0: return
 	remaining-=dt

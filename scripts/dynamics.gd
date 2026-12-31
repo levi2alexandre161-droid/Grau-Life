@@ -28,13 +28,15 @@ func advance(g,dt,gas,brake):
 		power=0
 	else: brake_started_still=false
 	pressure=move_toward(pressure,brake,dt*(10 if brake else 15))
+	var torque=transmission(g,dt,ratio)
 	var drive=g.garage.ACCEL[g.garage.model]*(1.15 if g.career.has(0) else 1)
+	if g.career.boost>0 and not g.avenue.active: drive*=1.09
 	var brakes=17.0*(1.22 if g.career.has(1) else 1)
 	var traction=1-.16*absf(roll)-.08*sin(deg_to_rad(g.pitch))
 	var drag=.82+3.35*ratio*ratio+.65*(1-power)*minf(1,g.speed/4)
-	var force=power*(drive-6.6*ratio)*traction
+	var force=torque*power*(drive-6.6*ratio)*traction
 	var decel=brakes*pressure*(1-.26*sin(deg_to_rad(g.pitch)))
-	var accel=force-drag-decel
+	var accel=force-drag-decel-rear*8.5
 	if g.speed<=0: accel=maxf(0,accel)
 	g.load_shift=lerpf(g.load_shift,clampf(accel/16,-1,1),1-exp(-dt*10))
 	g.speed=clampf(g.speed+dt*accel,0,19.0 if g.avenue.active else g.max_speed)
@@ -82,10 +84,10 @@ func wheelie(g,dt,lift,trim,brake):
 	var drive=power*maxf(0,9.1-g.speed*.16)
 	var moment=rad_to_deg((y*drive-G*x)/.91)
 	var angular=0.0
-	if lift and not brake:
+	if lift and not brake and clutch<.5:
 		var balance=49.3+2.3*g.load_shift+1.2*g.rider.stand
 		var assist=clampf((balance-g.pitch)*17-g.omega*6.7,-780,820)
-		angular=assist+.23*moment+trim*485+kick*160-absf(roll)*45
+		angular=assist+.23*moment+trim*485+kick*160+surge*310-rear*395-absf(roll)*45
 	else:
 		# Engine braking brings the front down. Damping softens ground contact.
 		angular=-218-390*pressure+minf(0,moment)*.35-g.omega*(2.5+1.8*exp(-g.pitch/12))
@@ -129,4 +131,53 @@ func suspension(g,dt):
 		fork.position=(hub+top)*.5
 		fork.rotation.x=atan2(top.z-hub.z,top.y-hub.y)
 		fork.scale.y=hub.distance_to(top)
-	g.frame.get_node("Stop").material_override.albedo_color=Color("ff7060") if pressure>.1 else Color("cd1036")
+	g.frame.get_node("Stop").material_override.albedo_color=Color("ff7060") if pressure>.1 or rear>.1 else Color("cd1036")
+
+# Ratios expressed as fractions of top speed at the rev limit.
+const RATIOS=[.32,.49,.65,.79,.91,1.0]
+const LIMIT=[13500,9200,10600]
+var gear=0
+var rpm=1400.0
+var clutch=0.0
+var rear=0.0
+var cut=false
+var shift=0.0
+var surge=0.0
+var rl=0.0
+var rl_rate=0.0
+
+func transmission(g,dt,ratio):
+	var limit=LIMIT[g.garage.model]
+	var before=clutch
+	clutch=move_toward(clutch,Input.get_action_strength("clutch"),dt*10)
+	rear=move_toward(rear,Input.get_action_strength("rear"),dt*9)
+	shift=maxf(0,shift-dt)
+	surge=move_toward(surge,0,dt*4)
+	if shift==0 and clutch<.1:
+		if gear<5 and ratio>RATIOS[gear]*.97:
+			gear+=1
+			shift=.085
+		elif gear>0 and ratio<RATIOS[gear-1]*.82:
+			gear-=1
+			shift=.065
+	if before>=.5 and clutch<.5:
+		surge=clampf((rpm/limit-.55)*2.3,0,1)*power
+	var coupled=maxf(1400+power*limit*.21,limit*ratio/RATIOS[gear])
+	var free=1400+power*limit
+	if cut: free=limit*.65
+	rpm=move_toward(rpm,lerpf(coupled,free,clutch),dt*limit*(3.8 if cut else 1.7))
+	cut=rpm>=limit or (cut and rpm>limit*.91)
+	return (1-clutch)*(1+.32*surge-.18*shift/.085)*(.35 if cut else 1)
+
+func stoppie(g,dt,brake):
+	var active=brake>0 and Input.is_action_pressed("bounce") and g.pitch==0 and g.speed>(3 if rl>0 else 9)
+	var target=clampf((g.speed-3)*4,0,38) if active else 0.0
+	rl_rate+=((target-rl)*68-rl_rate*12)*dt
+	rl+=rl_rate*dt
+	if rl<=0:
+		rl=0
+		rl_rate=0
+	if rl>0:
+		var hub=Vector3(0,RADIUS,-BASE)
+		g.pivot.basis=Basis(Vector3.RIGHT,-deg_to_rad(rl))
+		g.pivot.position=hub-g.pivot.basis*hub
