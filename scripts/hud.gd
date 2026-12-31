@@ -25,16 +25,31 @@ func _ready():
 	factor=cfg.get_value("ui","size",1.0)
 	touch=cfg.get_value("ui","touch",touch)
 	game.city.sun.shadow_enabled=cfg.get_value("ui","shadow",true)
+	preload("res://scripts/fullscreen.gd").install()
 	open(page)
 
 func open(next):
 	for id in fingers.keys(): release(id)
+	if page=="Garagem" and next!="Garagem":
+		game.rider.visible=true
+		game.showroom()
+	if next=="Garagem":
+		game.rider.visible=false
+		angle=.31
 	page=next
 	get_tree().paused=page!=""
 	menu.clear()
 	queue_redraw()
 
-func _process(_dt):
+var angle=.31
+func _process(dt):
+	if page=="Garagem":
+		angle+=dt*.28
+		var center=game.SPAWN+Vector3(0,.65,-.73)
+		var direction=Vector3(cos(angle),0,sin(angle))
+		game.camera.position=center+direction*2.45+Vector3.UP*.62
+		game.camera.look_at(center+direction.cross(Vector3.UP)*.91)
+
 	queue_redraw()
 
 func panel(rect,color,radius=16):
@@ -73,11 +88,22 @@ func _draw():
 	if page!="" and page!="Editar":
 		draw_rect(Rect2(Vector2.ZERO,size),Color("08122768"))
 		panel(Rect2(46,40,500,size.y-80),INK,26)
-		label(Vector2(90,99),"G L    /    B E T A     0 2",18,MINT)
+		label(Vector2(90,99),"G L    /    B E T A     0 3",18,MINT)
 		label(Vector2(86,175),page.to_upper(),42 if page=="Configurações" else 49)
-		var entries=["Jogar","Desafio da Avenida","Configurações","Controles"]
+		var entries=["Jogar","Desafio da Avenida","Garagem","Configurações","Controles"]
 		match page:
-			"Pausa": entries=["Continuar","Configurações","Controles","Reiniciar","Passeio livre" if game.avenue.active else "Desafio da Avenida"]
+			"Pausa": entries=["Continuar","Configurações","Controles","Reiniciar","Passeio livre" if game.avenue.active else "Desafio da Avenida","Menu inicial"]
+			"Garagem":
+				var g=game.garage
+				label(Vector2(90,236),g.MODELS[g.model],34,MINT)
+				label(Vector2(90,271),g.NOTES[g.model],21)
+				for i in g.PALETTE.size():
+					var pos=Vector2(113+i*67,323)
+					if i==g.paint: draw_circle(pos,26,WHITE)
+					draw_circle(pos,22,INK)
+					draw_circle(pos,19,Color(g.PALETTE[i]))
+					menu["Cor "+str(i)]=Rect2(pos-Vector2(29,29),Vector2(58,58))
+				entries=["Trocar moto","Pintura   "+g.COLORS[g.paint],"Jogar","Voltar"]
 			"Resultado","Queda":
 				var score="%d / 15 estrelas" % game.avenue.stars if page=="Resultado" else "Tente pousar com segurança"
 				label(Vector2(90,260),score,25,MINT)
@@ -95,17 +121,20 @@ func _draw():
 				for line in ["W / S    Acelera e freia • anda a pé","A / D    Direção     C    Câmera","Espaço    Grau    Q / E    Puxa / baixa","M    Molejo     T    Troca de manobra","F    Monta / desce parado","Shift    Corre     J    Pula a pé","R    Recupera     Esc    Pausa","Segure W + Espaço. Mire em 54°.","Troque a pose entre 32° e 70°."]:
 					label(Vector2(90,225+i*36),line,20)
 					i+=1
+		if not OS.has_feature("web") and page in ["Grau Life","Pausa"]:
+			entries.append("Tela cheia" if get_window().mode==Window.MODE_WINDOWED else "Sair da tela cheia")
 		for i in entries.size():
 			var top=216
 			if page=="Controles": top=558
+			if page=="Garagem": top=374
 			if page in ["Avenida","Resultado","Queda"]: top=456
 			var rect=Rect2(88,top+i*59,413,53)
 			menu[entries[i]]=rect
 			panel(rect,MINT if i==0 else Color("293950"),12)
 			label(rect.position+Vector2(22,35),entries[i],22,INK if i==0 else WHITE)
 		if page=="Grau Life":
-			label(Vector2(90,size.y-137),"MELHOR GRAU",17,MINT)
-			label(Vector2(90,size.y-87),"%.2f s    /    %d pts"%[game.best_time,game.best_score],31)
+			label(Vector2(90,size.y-119),"MELHOR GRAU",17,MINT)
+			label(Vector2(90,size.y-79),"%.2f s    /    %d pts"%[game.best_time,game.best_score],31)
 			label(Vector2(590,size.y-40),"Low_poly City v2  •  Riyan  /  CC BY 4.0",16)
 		return
 	if page=="Editar":
@@ -174,7 +203,19 @@ func map():
 var previous="Grau Life"
 func select(title):
 	if page in ["Grau Life","Pausa"]: previous=page
+	if title.begins_with("Cor "):
+		game.garage.cycle(game,false,int(title.get_slice(" ",1)))
 	match title.split("  ")[0]:
+		"Garagem": open("Garagem")
+		"Trocar moto": game.garage.cycle(game,true)
+		"Pintura": game.garage.cycle(game,false)
+		"Tela cheia": get_window().mode=Window.MODE_FULLSCREEN
+		"Sair da tela cheia": get_window().mode=Window.MODE_WINDOWED
+		"Menu inicial":
+			game.first=false
+			game.restart(false)
+			game.showroom()
+			open("Grau Life")
 		"Jogar","Continuar": open("")
 		"Reiniciar": game.restart(game.avenue.active)
 		"Desafio da Avenida": open("Avenida")

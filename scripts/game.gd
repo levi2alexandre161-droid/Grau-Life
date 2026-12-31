@@ -40,6 +40,7 @@ var walker_shape
 var exit_pos
 var stunt_note=""
 var note_time=0.0
+var garage=preload("res://scripts/garage.gd").new()
 var sound=true
 var motor=preload("res://scripts/motor.gd").new()
 var avenue=preload("res://scripts/avenue.gd").new()
@@ -82,9 +83,8 @@ func _ready():
 	walker_shape.disabled=true
 	bike.position=SPAWN
 	bike.add_child(pivot)
-	var model=Art.bike(pivot)
-	frame=model[0]
-	wheels=model[1]
+	garage.load_selection(settings)
+	garage.equip(self)
 	add_child(rider)
 	add_child(camera)
 	camera.near=.06
@@ -93,6 +93,10 @@ func _ready():
 	add_child(hud)
 	place_rider(0,0)
 	update_camera(1)
+	showroom()
+
+func showroom():
+	camera.fov=70
 	camera.position=SPAWN+Vector3(2.65,1.38,.65)
 	camera.look_at(SPAWN+Vector3(-.42,.93,.34))
 
@@ -227,7 +231,7 @@ func drive(dt):
 	var gas=Input.get_action_strength("gas")
 	var brake=Input.get_action_strength("brake")
 	steer=move_toward(steer,Input.get_axis("left","right"),dt*4)
-	speed=clampf(speed+dt*(gas*(11-8*speed/max_speed)-1.45-17*brake),0,max_speed)
+	speed=clampf(speed+dt*(gas*(garage.ACCEL[garage.model]-8*speed/max_speed)-1.45-17*brake),0,max_speed)
 	# A walking-speed back-up frees the front wheel at dead ends.
 	if brake and speed==0 and not gas and pitch==0 and not avenue.active:
 		bike.move_and_collide(bike.basis.z*dt*1.45)
@@ -237,7 +241,7 @@ func drive(dt):
 		# Short taps change lanes. Letting go straightens the bike.
 		bike.rotation.y=lerp_angle(old_yaw,-steer*.28*minf(speed*.25,1),1-exp(-dt*7))
 	else:
-		bike.rotation.y-=steer*dt*minf(speed*.45,2.35/(1+speed*.052))*(1-pitch*.006)
+		bike.rotation.y-=steer*dt*garage.TURN[garage.model]*minf(speed*.45,2.35/(1+speed*.052))*(1-pitch*.006)
 	if not clear_at(bike.position,bike_shape): bike.rotation.y=old_yaw
 	var motion=-bike.basis.z*speed*dt
 	var hit=bike.move_and_collide(motion)

@@ -1,6 +1,14 @@
-# Grau Life • Beta 02
+# Grau Life • Beta 03
 
 Simulador urbano em terceira e primeira pessoa, em GDScript para Godot **4.7.2 Standard**. A raiz do repositório já é a pasta do projeto. Importe `project.godot` no gerenciador, espere a importação e use F5. Escolha **Jogar** ou Enter. Não há dependências de plugins, login ou serviços externos.
+
+## Tela cheia e garagem
+
+Na Web, toque em **Tela cheia** na borda direita para ampliar o jogo. Use o mesmo botão para sair. Se o navegador bloquear esse recurso em uma janela incorporada, abra a prévia diretamente em uma aba. A disponibilidade depende da API de tela cheia do navegador. No Godot para desktop o comando fica no menu inicial e na pausa.
+
+Abra **Garagem** no menu inicial. A câmera gira ao redor da moto. Toque em Trocar moto para alternar entre Vértice 600 (velocidade final), Rua 250 (curvas mais ágeis) e Trilha 450 (aceleração mais forte). Toque em uma das seis amostras ou no botão Pintura para mudar carenagem e aros. A escolha é gravada imediatamente em user://life.cfg. Jogar inicia um passeio com a moto equipada. Para trocar durante uma sessão, use Pausa → Menu inicial → Garagem. Voltar ao menu encerra a tentativa atual.
+
+As motos compartilham chassi, rodas, piloto e colisores. Os perfis são fictícios. As diferenças de direção e velocidade máxima se aplicam ao passeio livre, pois o desafio tem assistência de direção e velocidade limitada.
 
 ## Desafio da Avenida
 
@@ -53,8 +61,8 @@ Use os templates da mesma versão e siga a [documentação Android](https://docs
 
 ## Validação
 
-Após importar, execute `godot --headless --fixed-fps 60 --script tests/smoke.gd` com perfil de teste, pois jogar a sequência grava recordes. Em Linux use XDG_DATA_HOME temporário. Verifique o código de saída, as 32 linhas PASS e ausência de erros.
+Após importar, execute `godot --headless --fixed-fps 60 --script tests/smoke.gd` com perfil de teste, pois jogar a sequência grava recordes. Em Linux use XDG_DATA_HOME temporário. Verifique o código de saída, as 38 linhas PASS e ausência de erros.
 
-Executado no Godot 4.7.2 em Linux: importação, execução da cena, 32 verificações de spawn, câmeras, molejo, descer, deslocamento a pé, pulo, montar, dois toques simulados, deslocamento do minimapa, rodas, três poses, freio/pontos, curva, lombada, ragdoll, repouso, recuperação, travessia central e impacto, segunda recuperação e pausa. Nove verificações cobrem a distância, os controles, a tela da prova, os arcos e dados da amostra de áudio, slalom e multiplicador, pouso e recorde, reinício, passagem sem grau, queda e volta ao passeio livre. Exportação release e teste visual no Chromium com WebGL 2 por software, menu, Jogar e W + Espaço. Não medimos desempenho real em celular, não testamos APK nem todas as esquinas, poses e combinações de tela.
+Executado no Godot 4.7.2 em Linux: importação, execução da cena, 38 verificações de spawn, câmeras, molejo, descer, deslocamento a pé, pulo, montar, dois toques simulados, deslocamento do minimapa, rodas, três poses, freio/pontos, curva, lombada, ragdoll, repouso, recuperação, travessia central e impacto, segunda recuperação e pausa. Seis verificações cobrem a garagem, troca de modelos, cores, gravação e retorno ao jogo. Nove verificações cobrem a distância, os controles, a tela da prova, os arcos e dados da amostra de áudio, slalom e multiplicador, pouso e recorde, reinício, passagem sem grau, queda e volta ao passeio livre. Exportação release e teste visual no Chromium com WebGL 2 por software, menu, Jogar e W + Espaço. Não medimos desempenho real em celular, não testamos APK nem todas as esquinas, poses e combinações de tela.
 
 Física assistida com corpo cinemático, suspensão visual de duas molas e altura analítica das lombadas. O colisor permanece estável durante o grau. O piloto é estilizado e as juntas simplificadas podem produzir interseções nas transições. O retorno após a reação reposiciona no último trecho seguro. Colisores conservadores podem bloquear partes livres dos lotes. O mapa é esquemático. A conversão do material pelo importador pode alterar o brilho original.
