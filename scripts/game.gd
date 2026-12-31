@@ -1,0 +1,351 @@
+extends Node3D
+const Art=preload("res://scripts/art.gd")
+enum State {RIDE, WHEELIE, TRICK, FALL, RAGDOLL, PAIN, RISE, OFF, WALK, RUN, JUMP, ON}
+@export var max_speed=43.0
+@export var fall_angle=79.0
+@export var impact_limit=9.0
+@export var pump_strength=.105
+@export var spring=145.0
+@export var damping=16.0
+const SPAWN=Vector3(2.7,.015,96)
+var city=preload("res://scripts/city.gd").new()
+var rider=preload("res://scripts/rider.gd").new()
+var hud=preload("res://scripts/hud.gd").new()
+var bike=CharacterBody3D.new()
+var walker=CharacterBody3D.new()
+var pivot=Node3D.new()
+var camera=Camera3D.new()
+var frame
+var wheels
+var first=false
+var state=State.RIDE
+var elapsed=0.0
+var speed=0.0
+var steer=0.0
+var pitch=0.0
+var omega=0.0
+var style=0
+var compression=Vector2.ZERO
+var spring_speed=Vector2.ZERO
+var timer=0.0
+var points=0.0
+var best_time=0.0
+var best_score=0
+var settings=ConfigFile.new()
+var safe=SPAWN
+var safe_yaw=0.0
+var cam_pos=Vector3.ZERO
+var bike_shape
+var walker_shape
+var exit_pos
+var stunt_note=""
+var note_time=0.0
+var sound=true
+var motor=preload("res://scripts/motor.gd").new()
+var avenue=preload("res://scripts/avenue.gd").new()
+var streak=0.0
+var multiplier=1.0
+var distance=0.0
+
+func balanced():
+	return absf(pitch-54)<=5 and absf(omega)<24
+
+func restart(challenge):
+	avenue.stop()
+	if rider.bodies.size(): rider.release()
+	finish(false)
+	points=0
+	note_time=0
+	safe=SPAWN
+	safe_yaw=0
+	recover()
+	if challenge: avenue.start(bike.position)
+	hud.open("")
+
+func _ready():
+	settings.load("user://life.cfg")
+	best_score=settings.get_value("stats","score",0)
+	best_time=settings.get_value("stats","time",0.0)
+	add_child(city)
+	add_child(avenue)
+	add_child(motor)
+	sound=settings.get_value("ui","sound",true)
+	avenue.record=settings.get_value("avenue","best",0)
+	add_child(bike)
+	add_child(walker)
+	for body in [bike,walker]:
+		body.collision_layer=2
+		body.collision_mask=1
+	walker.collision_mask=3
+	bike_shape=Art.collider(bike,Vector3(0,.81,-.73),Vector3(.62,1.54,2))
+	walker_shape=Art.collider(walker,Vector3(0,.86,0),Vector3(.51,1.72,.51))
+	walker_shape.disabled=true
+	bike.position=SPAWN
+	bike.add_child(pivot)
+	var model=Art.bike(pivot)
+	frame=model[0]
+	wheels=model[1]
+	add_child(rider)
+	add_child(camera)
+	camera.near=.06
+	camera.far=410
+	hud.game=self
+	add_child(hud)
+	place_rider(0,0)
+	update_camera(1)
+	camera.position=SPAWN+Vector3(2.65,1.38,.65)
+	camera.look_at(SPAWN+Vector3(-.42,.93,.34))
+
+func change(next):
+	state=next
+	elapsed=0
+
+func riding():
+	return state<=State.TRICK
+
+func save_stats():
+	settings.set_value("stats","score",best_score)
+	settings.set_value("stats","time",best_time)
+	settings.save("user://life.cfg")
+
+func finish(landed=true):
+	if timer>0:
+		best_time=maxf(best_time,timer)
+		if not landed: points*=.5
+		best_score=maxi(best_score,int(points))
+		stunt_note="%d m   +%d pts"%[int(distance),int(points)]
+		if not landed: stunt_note="Interrompido   +%d pts"%int(points)
+		note_time=2.5
+		save_stats()
+	timer=0
+	style=0
+	streak=0
+	multiplier=1
+	distance=0
+
+func crash():
+	finish(false)
+	change(State.FALL)
+	rider.crash(self,-bike.basis.z*minf(speed*.52,13)+Vector3.UP*2)
+	speed=0
+	omega=0
+
+func recover():
+	bike.position=safe
+	bike.rotation.y=safe_yaw
+	bike.velocity=Vector3.ZERO
+	pivot.rotation=Vector3.ZERO
+	pivot.position=Vector3.ZERO
+	compression=Vector2.ZERO
+	spring_speed=Vector2.ZERO
+	speed=0
+	pitch=0
+	omega=0
+	steer=0
+	timer=0
+	style=0
+	walker_shape.disabled=true
+	change(State.RIDE)
+	place_rider(0,0)
+	update_camera(1)
+
+func clear_at(p,shape):
+	var query=PhysicsShapeQueryParameters3D.new()
+	query.shape=shape.shape
+	query.transform=Transform3D(bike.basis,p+bike.basis*shape.position)
+	query.collision_mask=1
+	return get_world_3d().direct_space_state.intersect_shape(query,1).is_empty()
+
+func dismount():
+	if speed>.4 or pitch>0: return
+	for s in [-1,1]:
+		var pos=bike.position+bike.basis*Vector3(s*1.04,.04,-.44)
+		if clear_at(pos,walker_shape):
+			exit_pos=pos
+			walker.position=pos
+			walker.rotation=bike.rotation
+			walker.velocity=Vector3.ZERO
+			speed=0
+			change(State.OFF)
+			return
+
+func _physics_process(dt):
+	if hud.page!="":
+		return
+	elapsed+=dt
+	note_time-=dt
+	motor.update_motor(self,dt)
+	if avenue.active and state==State.PAIN and elapsed>.7:
+		avenue.complete(self,false)
+		return
+	if Input.is_action_just_pressed("cam"): first=!first
+	if Input.is_action_just_pressed("reset") and (state==State.PAIN or riding() or state in [State.WALK,State.RUN]):
+		if avenue.active:
+			restart(true)
+			return
+		finish(false)
+		if state==State.PAIN:
+			if elapsed>.62: change(State.RISE)
+		else: recover()
+	match state:
+		State.RIDE,State.WHEELIE,State.TRICK:
+			drive(dt)
+			if avenue.active and riding(): avenue.tick(self)
+		State.OFF,State.ON:
+			var t=smoothstep(0,.84,elapsed)
+			place_rider(dt,t if state==State.OFF else 1-t)
+			if elapsed>=.84:
+				walker_shape.disabled=state==State.ON
+				change(State.WALK if state==State.OFF else State.RIDE)
+		State.WALK,State.RUN,State.JUMP:
+			walk(dt)
+		State.FALL,State.RAGDOLL:
+			pivot.rotation.z=move_toward(pivot.rotation.z,1.32,dt*4)
+			pivot.rotation.x=move_toward(pivot.rotation.x,0,dt*3)
+			pivot.position=Vector3.UP*.32-pivot.basis.y*.32
+			var settled=rider.simulate()<.36
+			if state==State.FALL and elapsed>.32: change(State.RAGDOLL)
+			elif state==State.RAGDOLL and settled and elapsed>.45:
+				var p=rider.bodies[0].global_position
+				p.y=.02
+				if not clear_at(p,walker_shape): p=safe
+				var old=rider.global_transform
+				rider.position=p
+				for i in 10: rider.set_bone_global_pose(i,rider.global_transform.affine_inverse()*old*rider.get_bone_global_pose(i))
+				rider.release()
+				change(State.PAIN)
+		State.PAIN,State.RISE:
+			var pain=1.0 if state==State.PAIN else 1-smoothstep(0,.85,elapsed)
+			rider.pose(dt,true,0,false,1,0,0,0,pain)
+			if state==State.RISE and elapsed>.9: recover()
+	update_camera(dt)
+
+func drive(dt):
+	if Input.is_action_just_pressed("mount") and not avenue.active:
+		dismount()
+		if not riding(): return
+	var gas=Input.get_action_strength("gas")
+	var brake=Input.get_action_strength("brake")
+	steer=move_toward(steer,Input.get_axis("left","right"),dt*4)
+	speed=clampf(speed+dt*(gas*(11-8*speed/max_speed)-1.45-17*brake),0,max_speed)
+	# A walking-speed back-up frees the front wheel at dead ends.
+	if brake and speed==0 and not gas and pitch==0 and not avenue.active:
+		bike.move_and_collide(bike.basis.z*dt*1.45)
+	if avenue.active: speed=minf(speed,19)
+	var old_yaw=bike.rotation.y
+	if avenue.active:
+		# Short taps change lanes. Letting go straightens the bike.
+		bike.rotation.y=lerp_angle(old_yaw,-steer*.28*minf(speed*.25,1),1-exp(-dt*7))
+	else:
+		bike.rotation.y-=steer*dt*minf(speed*.45,2.35/(1+speed*.052))*(1-pitch*.006)
+	if not clear_at(bike.position,bike_shape): bike.rotation.y=old_yaw
+	var motion=-bike.basis.z*speed*dt
+	var hit=bike.move_and_collide(motion)
+	if hit:
+		var impact=absf(hit.get_normal().dot(bike.basis.z))*speed
+		if impact>impact_limit:
+			crash()
+			return
+		bike.move_and_collide(hit.get_remainder().slide(hit.get_normal()))
+		speed=maxf(0,speed-impact)
+		if speed<.2 and gas:
+			bike.move_and_collide(hit.get_normal()*.05)
+	if speed>2 and pitch==0 and absf(steer)<.15 and not hit and clear_at(bike.position-bike.basis.z*3,bike_shape):
+		safe=bike.position
+		safe_yaw=bike.rotation.y
+	var lift=float(Input.is_action_pressed("lift") and speed>3)
+	var balance=Input.get_axis("front","back")
+	var target=lift*(37+20*gas)+balance*29-38*brake
+	if speed<3 or (pitch==0 and lift==0): target=0
+	if pitch>44 and lift: target+=(pitch-54)*.32+sin(timer*3.1)*2.2+absf(steer)*4
+	omega+=((target-pitch)*10-omega*5.8)*dt
+	pitch+=omega*dt
+	if pitch>=fall_angle or (pitch>67 and absf(steer)>.94 and speed>25):
+		crash()
+		return
+	if pitch<=.3 and omega<=0:
+		if pitch>0: spring_speed.x+=minf(1.3,-omega*.018)
+		pitch=0
+		omega=0
+		finish()
+	if pitch>4 or (pitch>0 and timer>0):
+		if timer==0:
+			points=0
+			note_time=0
+		timer+=dt
+		distance+=dt*speed
+		streak=maxf(0,streak+dt*(1 if balanced() else -1.6))
+		multiplier=1+minf(streak*.4,1.5)+style*.25
+		points+=dt*multiplier*(40+maxf(0,100-absf(pitch-54)*4-absf(omega)*.3))
+		if Input.is_action_just_pressed("trick") and speed>8 and pitch>32 and pitch<70 and absf(omega)<36:
+			style=(style+1)%3
+		if speed<7 or pitch<26: style=0
+	state=State.TRICK if style else (State.WHEELIE if pitch>0 else State.RIDE)
+	pivot.rotation=Vector3(deg_to_rad(pitch),0,-steer*minf(.42,speed*.035)-rider.side*.12)
+	pivot.position=Vector3.UP*.32-pivot.basis.y*.32
+	suspension(dt,brake,gas)
+	place_rider(dt,0)
+
+func bump(p):
+	if absf(p.x)>5.5: return 0.0
+	return .16*cos(minf(PI/2,absf(absf(p.z)-33)*1.08))
+
+func suspension(dt,brake,gas):
+	var road=Vector2(bump(bike.position-bike.basis.z*1.46) if pitch<4 else 0,bump(bike.position))
+	var load=Vector2(brake*.064,gas*.025)+road*.55
+	if Input.is_action_pressed("bounce"): load+=Vector2.ONE*pump_strength
+	spring_speed+=((load-compression)*spring-spring_speed*damping)*dt
+	compression=(compression+spring_speed*dt).clamp(Vector2(-.03,-.03),Vector2(.14,.14))
+	for i in 2:
+		wheels[i].position.y=.32+road[1-i]
+		wheels[i].rotate_x(-speed*dt/.32)
+	var offset=road-compression
+	frame.position.y=offset.y
+	frame.rotation.x=(offset.x-offset.y)/1.46
+
+func place_rider(dt,t):
+	rider.global_transform=frame.global_transform
+	if t>0: rider.position=rider.position.lerp(exit_pos,t)
+	rider.pose(dt,false,0,false,t,style,pitch,compression.y*.35,0)
+
+func walk(dt):
+	var dir=Input.get_axis("brake","gas")
+	walker.rotation.y-=Input.get_axis("left","right")*dt*3
+	var run=Input.is_action_pressed("sprint")
+	var v=-walker.basis.z*dir*(6 if run else 3)
+	walker.velocity.x=v.x
+	walker.velocity.z=v.z
+	walker.velocity.y-=19*dt
+	if walker.is_on_floor() and Input.is_action_just_pressed("jump"): walker.velocity.y=6
+	walker.move_and_slide()
+	state=State.JUMP if not walker.is_on_floor() else (State.RUN if run and dir else State.WALK)
+	rider.global_transform=walker.global_transform
+	rider.pose(dt,true,v.length(),state==State.JUMP,1,0,0,0,0)
+	if Input.is_action_just_pressed("mount") and state!=State.JUMP and walker.position.distance_to(bike.position)<1.8 and speed<.4:
+		exit_pos=walker.position
+		walker_shape.disabled=true
+		change(State.ON)
+
+func focus():
+	if rider.bodies.size(): return rider.bodies[0].global_position
+	if not riding(): return rider.position
+	return bike.position
+
+func update_camera(dt):
+	camera.fov=lerpf(camera.fov,70+speed*.24,1-exp(-dt*4))
+	var basis=bike.basis if riding() else rider.basis
+	var target=focus()+Vector3.UP*(1.17+pitch*.007 if riding() else .85)
+	var desired=target+basis.z*(4.05+speed*.041)+Vector3.UP*1.28+basis.x*pitch*.031
+	var fp=first and (riding() or state in [State.WALK,State.RUN,State.JUMP])
+	rider.limbs[1].visible=not fp
+	if fp:
+		desired=rider.global_transform*rider.get_bone_global_pose(1).origin-basis.z*.2
+		target=desired-basis.z*6-Vector3.UP*.65
+		cam_pos=desired
+	else:
+		cam_pos=cam_pos.lerp(desired,1-exp(-dt*8))
+	var ray=PhysicsRayQueryParameters3D.create(target,cam_pos,1)
+	if fp: ray.from=focus()+Vector3.UP*1.25
+	var hit=get_world_3d().direct_space_state.intersect_ray(ray)
+	camera.position=hit.position+hit.normal*.18 if hit else cam_pos
+	if camera.position.distance_to(target)>.02: camera.look_at(target)

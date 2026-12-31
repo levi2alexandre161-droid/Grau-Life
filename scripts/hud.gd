@@ -1,0 +1,255 @@
+extends Control
+var game
+var page="Grau Life"
+var touch=DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
+var stick=true
+var factor=1.0
+var fingers={}
+var buttons={}
+var menu={}
+var drag=""
+var custom={}
+var knob=Vector2.ZERO
+const INK=Color("101929ed")
+const MINT=Color("43f7cb")
+const WHITE=Color("f4f8ff")
+const ORANGE=Color("ff6535")
+const LABEL={"gas":"GÁS","brake":"FREIO","left":"◀","right":"▶","lift":"GRAU","back":"Puxa","front":"Baixa","reset":"R","cam":"C","pause":"II","bounce":"Mola","trick":"Pose","mount":"Moto","jump":"Pulo","sprint":"Corre","stick":""}
+
+func _ready():
+	process_mode=Node.PROCESS_MODE_ALWAYS
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var cfg=game.settings
+	stick=cfg.get_value("ui","stick",true)
+	custom=cfg.get_value("ui","buttons",{})
+	factor=cfg.get_value("ui","size",1.0)
+	touch=cfg.get_value("ui","touch",touch)
+	game.city.sun.shadow_enabled=cfg.get_value("ui","shadow",true)
+	open(page)
+
+func open(next):
+	for id in fingers.keys(): release(id)
+	page=next
+	get_tree().paused=page!=""
+	menu.clear()
+	queue_redraw()
+
+func _process(_dt):
+	queue_redraw()
+
+func panel(rect,color,radius=16):
+	var style=StyleBoxFlat.new()
+	style.bg_color=color
+	style.set_corner_radius_all(radius)
+	draw_style_box(style,rect)
+
+func label(p,msg,height=22,color=WHITE,center=false):
+	var font=ThemeDB.fallback_font
+	if center: p.x-=font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,height).x/2
+	draw_string(font,p,msg,HORIZONTAL_ALIGNMENT_LEFT,-1,height,color)
+
+func layout():
+	buttons.clear()
+	var w=size.x
+	var h=size.y
+	var positions={"gas":Vector2(w-81,h-93),"brake":Vector2(w-219,h-76),"lift":Vector2(w-111,h-258),"trick":Vector2(w-257,h-228),"bounce":Vector2(w-378,h-99),"mount":Vector2(w-397,h-245),"back":Vector2(318,h-107),"front":Vector2(318,h-243),"cam":Vector2(w-163,64),"reset":Vector2(w-265,64),"pause":Vector2(w-60,64),"jump":Vector2(w-257,h-228),"sprint":Vector2(w-111,h-258)}
+	if stick: positions.stick=Vector2(143,h-169)
+	else:
+		positions.left=Vector2(75,h-155)
+		positions.right=Vector2(201,h-155)
+	for a in positions:
+		if page!="Editar":
+			if game.avenue.active and a=="mount": continue
+			if game.riding() and a in ["jump","sprint"]: continue
+			if not game.riding() and a in ["trick","lift","bounce","front","back"]: continue
+		elif a in ["jump","sprint"]: continue
+		var radius=(95 if a=="stick" else (69 if a in ["lift","gas","sprint"] else (39 if a in ["pause","reset","cam"] else 49)))*factor
+		var key={"jump":"trick","sprint":"lift"}.get(a,a)
+		var pos=custom[key]*size if custom.has(key) else positions[a]
+		buttons[a]=[pos.clamp(Vector2.ONE*radius,size-Vector2.ONE*radius),radius]
+
+func _draw():
+	layout()
+	if page!="" and page!="Editar":
+		draw_rect(Rect2(Vector2.ZERO,size),Color("08122768"))
+		panel(Rect2(46,40,500,size.y-80),INK,26)
+		label(Vector2(90,99),"G L    /    B E T A     0 2",18,MINT)
+		label(Vector2(86,175),page.to_upper(),42 if page=="Configurações" else 49)
+		var entries=["Jogar","Desafio da Avenida","Configurações","Controles"]
+		match page:
+			"Pausa": entries=["Continuar","Configurações","Controles","Reiniciar","Passeio livre" if game.avenue.active else "Desafio da Avenida"]
+			"Resultado","Queda":
+				var score="%d / 15 estrelas" % game.avenue.stars if page=="Resultado" else "Tente pousar com segurança"
+				label(Vector2(90,260),score,25,MINT)
+				label(Vector2(90,310),"Recorde   %d / 15"%game.avenue.record,21)
+				entries=["Tentar de novo","Passeio livre"]
+			"Avenida":
+				for i in 5:
+					label(Vector2(90,235+i*39),["Passe pelos 5 arcos de grau.","+1 por passar acima de 24°","+1 por equilibrar entre 49° e 59°","+1 em pé ou de lado • T ou Pose","Pouse após o último arco."][i],21,MINT if i==0 else WHITE)
+				entries=["Largar","Voltar"]
+			"Configurações":
+				entries=["Motor   "+("SIM" if game.sound else "NÃO"),"Toque   "+("SIM" if touch else "NÃO"),"Direção   "+("Analógico" if stick else "Setas"),"Tamanho   %d%%"%roundi(factor*100),"Posicionar botões","Sombras   "+("SIM" if game.city.sun.shadow_enabled else "NÃO"),"Voltar"]
+			"Controles":
+				entries=["Voltar"]
+				var i=0
+				for line in ["W / S    Acelera e freia • anda a pé","A / D    Direção     C    Câmera","Espaço    Grau    Q / E    Puxa / baixa","M    Molejo     T    Troca de manobra","F    Monta / desce parado","Shift    Corre     J    Pula a pé","R    Recupera     Esc    Pausa","Segure W + Espaço. Mire em 54°.","Troque a pose entre 32° e 70°."]:
+					label(Vector2(90,225+i*36),line,20)
+					i+=1
+		for i in entries.size():
+			var top=216
+			if page=="Controles": top=558
+			if page in ["Avenida","Resultado","Queda"]: top=456
+			var rect=Rect2(88,top+i*59,413,53)
+			menu[entries[i]]=rect
+			panel(rect,MINT if i==0 else Color("293950"),12)
+			label(rect.position+Vector2(22,35),entries[i],22,INK if i==0 else WHITE)
+		if page=="Grau Life":
+			label(Vector2(90,size.y-137),"MELHOR GRAU",17,MINT)
+			label(Vector2(90,size.y-87),"%.2f s    /    %d pts"%[game.best_time,game.best_score],31)
+			label(Vector2(590,size.y-40),"Low_poly City v2  •  Riyan  /  CC BY 4.0",16)
+		return
+	if page=="Editar":
+		menu["Salvar"]=Rect2(size.x/2-100,35,200,66)
+		panel(menu.Salvar,MINT)
+		label(Vector2(size.x/2,77),"Salvar",25,INK,true)
+	else:
+		map()
+		var x=size.x*.5
+		panel(Rect2(x-223,22,446,110),INK)
+		label(Vector2(x-202,68),"%03d"%roundi(game.speed*3.6),39)
+		label(Vector2(x-198,99),"KM/H",16,MINT)
+		label(Vector2(x-87,64),"%.1f°    %.2f s    %d pts"%[game.pitch,game.timer,int(game.points)],21)
+		draw_rect(Rect2(x-86,87,280,10),Color("495464"))
+		draw_rect(Rect2(x-86,87,280*game.pitch/game.fall_angle,10),MINT if game.pitch<68 else ORANGE)
+		draw_rect(Rect2(x-86+280*49/game.fall_angle,82,280*10/game.fall_angle,20),Color("43f7cb65"))
+		draw_rect(Rect2(x-86+280*54/game.fall_angle,83,3,18),WHITE)
+		if game.timer>0:
+			label(Vector2(x+52,121),"%d m     ×%.1f     %s"%[int(game.distance),game.multiplier,["Sentado","Em pé","Lateral"][game.style]],16,MINT if game.balanced() else WHITE,true)
+		var line=""
+		if game.pitch>67: line="Baixe a frente!"
+		elif game.balanced(): line="No ponto!"
+		if game.avenue.active: line=game.avenue.hint(game.bike.position)
+		if game.note_time>0: line=game.stunt_note
+		if game.state==game.State.PAIN and game.elapsed>.62: line="R  •  Levantar"
+		if line:
+			panel(Rect2(x-154,146,308,50),INK)
+			label(Vector2(x,179),line,23,MINT,true)
+	if touch or page=="Editar":
+		for a in buttons:
+			var p=buttons[a][0]
+			var r=buttons[a][1]
+			draw_circle(p,r,ORANGE if a=="lift" else (MINT if a in fingers.values() else Color("101929ad")))
+			draw_arc(p,r,0,TAU,40,WHITE,2,true)
+			if a=="stick": draw_circle(p+knob*r*.59,r*.38,MINT)
+			else:
+				var title=LABEL[a]
+				if not game.riding() and a in ["gas","brake"]: title="Anda" if a=="gas" else "Volta"
+				label(p+Vector2(0,7),title,roundi(19*factor),INK if a in fingers.values() else WHITE,true)
+
+func street_offsets():
+	var pos=game.focus()
+	var roads=[]
+	for road in [-66,0,66]:
+		roads.append(Vector2(road-pos.x,road-pos.z)*1.2)
+	return roads
+
+func map():
+	var origin=Vector2(116,114)
+	panel(Rect2(20,18,192,192),INK)
+	for offset in street_offsets():
+		var x=offset.x
+		var y=offset.y
+		if absf(x)<86: draw_rect(Rect2(origin+Vector2(x-7,-90),Vector2(14,180)),Color("637089"))
+		if absf(y)<86: draw_rect(Rect2(origin+Vector2(-90,y-7),Vector2(180,14)),Color("637089"))
+	if game.avenue.active and game.avenue.passed<5:
+		var p=game.focus()
+		var offset=(game.avenue.COURSE[game.avenue.passed]-Vector2(p.x,p.z))*1.2
+		draw_circle(origin+offset.limit_length(80),6,ORANGE)
+	var yaw=game.bike.rotation.y if game.riding() else game.rider.rotation.y
+	var triangle=PackedVector2Array()
+	for pt in [Vector2(0,-16),Vector2(11,11),Vector2(0,6),Vector2(-11,11)]:
+		triangle.append(origin+pt.rotated(-yaw))
+	draw_colored_polygon(triangle,MINT)
+
+var previous="Grau Life"
+func select(title):
+	if page in ["Grau Life","Pausa"]: previous=page
+	match title.split("  ")[0]:
+		"Jogar","Continuar": open("")
+		"Reiniciar": game.restart(game.avenue.active)
+		"Desafio da Avenida": open("Avenida")
+		"Largar","Tentar de novo": game.restart(true)
+		"Passeio livre": game.restart(false)
+		"Motor":
+			game.sound=!game.sound
+			game.settings.set_value("ui","sound",game.sound)
+		"Controles","Configurações": open(title)
+		"Voltar": open(previous)
+		"Toque": touch=!touch
+		"Direção": stick=!stick
+		"Tamanho": factor=.8 if factor>=1.19 else factor+.1
+		"Sombras": game.city.sun.shadow_enabled=!game.city.sun.shadow_enabled
+		"Posicionar botões":
+			touch=true
+			open("Editar")
+		"Salvar": open("Configurações")
+	menu.clear()
+	for k in ["stick","touch"]: game.settings.set_value("ui",k,get(k))
+	game.settings.set_value("ui","size",factor)
+	game.settings.set_value("ui","buttons",custom)
+	game.settings.set_value("ui","shadow",game.city.sun.shadow_enabled)
+	game.save_stats()
+
+func release(id):
+	if not fingers.has(id): return
+	var a=fingers[id]
+	fingers.erase(id)
+	if a=="stick":
+		knob=Vector2.ZERO
+		Input.action_release("left")
+		Input.action_release("right")
+	elif a not in fingers.values(): Input.action_release(a)
+
+func _input(e):
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode==KEY_ENTER and page in ["Avenida","Resultado","Queda"]: select("Largar")
+		elif e.keycode==KEY_ESCAPE and page in ["Resultado","Queda"]: select("Passeio livre")
+		elif e.keycode==KEY_ENTER and page=="Grau Life": select("Jogar")
+		elif e.is_action_pressed("pause") and page=="": open("Pausa")
+		elif e.keycode==KEY_ESCAPE and page!="": select("Continuar" if page=="Pausa" else "Voltar")
+		return
+	var mouse=e is InputEventMouseButton or e is InputEventMouseMotion
+	if not mouse and not (e is InputEventScreenTouch or e is InputEventScreenDrag): return
+	if mouse and e.device==InputEvent.DEVICE_ID_EMULATION: return
+	var id=-1 if mouse else e.index
+	var p=e.position
+	if e is InputEventMouseButton or e is InputEventScreenTouch:
+		if not e.pressed:
+			release(id)
+			drag=""
+			return
+		if not mouse and not game.settings.has_section_key("ui","touch"): touch=true
+		for title in menu:
+			if menu[title].has_point(p):
+				select(title)
+				return
+		if page!="" and page!="Editar": return
+		if not touch: return
+		for a in buttons:
+			if buttons[a][0].distance_to(p)>buttons[a][1]: continue
+			if page=="Editar":
+				drag=a
+				return
+			if a=="pause":
+				open("Pausa")
+				return
+			fingers[id]=a
+			if a!="stick": Input.action_press(a)
+			break
+	if drag!="": custom[drag]=p/size
+	if fingers.get(id)=="stick":
+		knob=((p-buttons.stick[0])/buttons.stick[1]).limit_length(1)
+		for s in [-1,1]:
+			var a="left" if s<0 else "right"
+			if knob.x*s>.09: Input.action_press(a,absf(knob.x))
+			else: Input.action_release(a)

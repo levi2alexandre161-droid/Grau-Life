@@ -1,0 +1,60 @@
+# Grau Life • Beta 02
+
+Simulador urbano em terceira e primeira pessoa, em GDScript para Godot **4.7.2 Standard**. A raiz do repositório já é a pasta do projeto. Importe `project.godot` no gerenciador, espere a importação e use F5. Escolha **Jogar** ou Enter. Não há dependências de plugins, login ou serviços externos.
+
+## Desafio da Avenida
+
+Escolha **Desafio da Avenida → Largar**. Acelere e levante a frente antes do primeiro arco. A velocidade tem limite de 68,4 km/h nesta prova. Use toques curtos na direção e solte para alinhar a moto. O ponto laranja no minimapa marca o próximo arco. R reinicia a tentativa. Para sair abra Pausa → Passeio livre.
+
+Cada um dos cinco arcos vale até três estrelas. Passe entre os postes com a frente a pelo menos 24° para ganhar uma. Some outra se estiver entre 49° e 59° variando menos de 24° por segundo, e mais uma se estiver em pé ou de lado. Depois do quinto arco solte Grau e freie para pousar antes do fim da pista. Uma queda ou ultrapassar a zona de pouso perde as estrelas da tentativa. O melhor resultado fica salvo no aparelho.
+
+## Primeira volta
+
+Segure W até passar de 11 km/h e pressione Espaço junto. Alivie com E para mirar na marca de 54°. Q puxa mais e pode derrubar. A partir de 29 km/h, estabilize entre 32° e 70° e toque T para alternar sentado, em pé e lateral. Evite curvas bruscas em ângulos altos. Soltar o grau baixa a frente. O multiplicador cresce com a estabilidade na faixa verde e com a dificuldade da pose. Pousar preserva todos os pontos. Uma queda ou interrupção corta pela metade o valor da sequência. A distância em metros é estimada pela velocidade. Após o impacto aguarde o piloto se encolher e pressione R quando indicado.
+
+| PC | Ação |
+|---|---|
+| W / S | Acelerar e frear, recuar devagar parado, andar para frente e para trás a pé |
+| A / D | Virar |
+| Espaço, Q / E | Grau, puxar / baixar |
+| M / T | Comprimir suspensão / trocar manobra |
+| F | Descer parado ou subir no chão a menos de 1,8 m da moto |
+| Shift / J | Correr / pular a pé |
+| R / C / Esc | Recuperar / câmera / pausa |
+
+No celular use a tela horizontal. Em Configurações, habilite Toque se necessário. Escolha analógico ou setas, tamanho geral e **Posicionar botões**. Arraste e salve. Corre e Pulo reutilizam os lugares de Grau e Pose. Desative sombras em aparelhos lentos. A opção Motor liga e desliga o som sintetizado. O minimapa mantém o norte no topo. Os recordes e preferências usam `user://life.cfg`, sujeitos ao armazenamento do navegador. Não há ranking online.
+
+## Web
+
+Instale os templates oficiais da **mesma versão** no menu Editor. Use Projeto → Exportar → Web e gere `exports/web/index.html`. Pela linha de comando na raiz, com Godot no PATH:
+
+```sh
+godot --headless --editor --import
+mkdir -p exports/web
+godot --headless --export-release Web exports/web/index.html
+cp CREDITS.md exports/web/
+python3 -m http.server 8080 --directory exports/web
+```
+
+Abra http://localhost:8080 no navegador. Para o ZIP Web já gerado, extraia e execute o servidor dentro da pasta extraída sem o argumento --directory. Publique todos os arquivos juntos em hospedagem estática HTTPS com WebGL 2, WebAssembly e MIME application/wasm. Abrir pelo sistema de arquivos não funciona. O preset usa Compatibility sem threads, sem extensões nativas e sem exigência de isolamento de origem para threads. Mantenha CREDITS.md acessível. O Git ignora caches e builds. Para GitHub use o ZIP do projeto descompactado.
+
+## Android futuro
+
+Use os templates da mesma versão e siga a [documentação Android](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html) para instalar o OpenJDK 17 e Android SDK com platform-tools, plataforma, build-tools, NDK e CMake nas versões indicadas pelo Godot. Aponte Java SDK Path e Android SDK Path nas configurações do editor. Adicione o preset Android, defina um identificador de pacote próprio, selecione arm64-v8a e APK de depuração. Preserve Compatibility e a orientação horizontal. Exporte para exports/ e instale com `adb install -r exports/GrauLife.apk`. Teste temperatura, FPS, multitoque, pausa e armazenamento em hardware. Para distribuição configure assinatura de release com chave privada fora do Git. Nenhum APK foi gerado nesta beta.
+
+## Estrutura e ajustes
+
+- `scenes/main.tscn` monta o jogo em tempo de execução. A cena vazia no editor é esperada. Use F5.
+- `scripts/game.gd` coordena estados, câmera e física a 60 Hz. O inspetor do nó raiz expõe velocidade em m/s, queda em graus, impacto normal, amplitude do molejo, rigidez e amortecimento. Altere as teclas no Mapa de Entrada.
+- `scripts/art.gd` constrói a moto original com rodas de raio 32 cm e distância entre eixos de 1,46 m. `rider.gd` usa dez ossos, poses procedurais e corpos rígidos unidos por juntas na queda.
+- `scripts/city.gd` e `lots.gd` usam o GLB de Riyan com uma malha, 21.631 triângulos, material único e atlas 2048 × 1024. Y aponta para cima. Ruas em X/Z = −66, 0 e 66 m, pista de 13,2 m. Largada em (2,7 m, 0,015 m, 96 m), rumo a −Z. Lombadas em Z = ±33 m na via central. Caixas aproximadas por lote e calçada substituem colisão por triângulo. Faixas e lombadas usam MultiMesh.
+- `scripts/avenue.gd` controla os arcos e placar. `scripts/motor.gd` gera pulsos de escape com rotação e trocas simuladas.
+- `scripts/hud.gd` desenha menus, indicadores e minimapa sem segunda câmera. Consulte [créditos](CREDITS.md).
+
+## Validação
+
+Após importar, execute `godot --headless --fixed-fps 60 --script tests/smoke.gd` com perfil de teste, pois jogar a sequência grava recordes. Em Linux use XDG_DATA_HOME temporário. Verifique o código de saída, as 32 linhas PASS e ausência de erros.
+
+Executado no Godot 4.7.2 em Linux: importação, execução da cena, 32 verificações de spawn, câmeras, molejo, descer, deslocamento a pé, pulo, montar, dois toques simulados, deslocamento do minimapa, rodas, três poses, freio/pontos, curva, lombada, ragdoll, repouso, recuperação, travessia central e impacto, segunda recuperação e pausa. Nove verificações cobrem a distância, os controles, a tela da prova, os arcos e dados da amostra de áudio, slalom e multiplicador, pouso e recorde, reinício, passagem sem grau, queda e volta ao passeio livre. Exportação release e teste visual no Chromium com WebGL 2 por software, menu, Jogar e W + Espaço. Não medimos desempenho real em celular, não testamos APK nem todas as esquinas, poses e combinações de tela.
+
+Física assistida com corpo cinemático, suspensão visual de duas molas e altura analítica das lombadas. O colisor permanece estável durante o grau. O piloto é estilizado e as juntas simplificadas podem produzir interseções nas transições. O retorno após a reação reposiciona no último trecho seguro. Colisores conservadores podem bloquear partes livres dos lotes. O mapa é esquemático. A conversão do material pelo importador pode alterar o brilho original.

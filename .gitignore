@@ -1,0 +1,5 @@
+.godot/
+exports/*
+!exports/.gdignore
+*.zip
+*.apk
