@@ -42,7 +42,18 @@ static func bike(root,model,paint):
 	part(frame,Vector3(0,.52,-.77),Vector3(.38,.39,.76),"182031")
 	if model!=0:
 		# Both smaller bikes share the fork and the seat contact points.
-		if model==1:
+		if model==3:
+			# Twin-cylinder roadster with a short tail, frame braces and LED masks.
+			shell(frame,[[-1.61,.98,.08,.05],[-1.49,1,.196,.129],[-1.30,1.04,.146,.08]],Color("222738"))
+			shell(frame,[[-.48,.8,.18,.07],[-.18,.85,.14,.09],[.21,.89,.075,.04]],paint)
+			for side in [-1,1]:
+				part(frame,Vector3(side*.112,1,-1.593),Vector3(.143,.042,.04),"cbffff").rotation.z=side*.34
+				part(frame,Vector3(side*.183,.605,-.89),Vector3(.205,.4,.21),"525464",1).rotation.x=-.35
+				part(frame,Vector3(side*.24,.7,-.73),Vector3(.045,.055,.84),paint).rotation.x=-.35
+				part(frame,Vector3(side*.24,.72,-.59),Vector3(.045,.055,.51),paint).rotation.x=.82
+				part(frame,Vector3(side*.18,.42,-1.05),Vector3(.064,.58,.064),"c18955",1).rotation.x=-.26
+				part(frame,Vector3(side*.26,.48,-.22),Vector3(.16,.66,.16),"303444",1).rotation.x=1.22
+		elif model==1:
 			part(frame,Vector3(0,1,-1.41),Vector3(.31,.14,.31),"202837",1).rotation.x=PI/2
 			part(frame,Vector3(0,1,-1.49),Vector3(.25,.04,.25),"fffbd5",1).rotation.x=PI/2
 			part(frame,Vector3(0,.8,-.04),Vector3(.31,.12,.46),paint)

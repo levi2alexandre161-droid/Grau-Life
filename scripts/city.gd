@@ -32,6 +32,8 @@ func _ready():
 			var h = .16*cos(k*.28)
 			box(Vector3(0,h/2,z+k*.26),Vector3(11,h,.26),"ffc145" if k%2 else "202639")
 	south()
+	comunidade()
+	meetup()
 	street_details()
 	skyline()
 	var batch = MultiMeshInstance3D.new()
@@ -114,6 +116,7 @@ func street_details():
 
 func setup_lighting(g):
 	neighborhood()
+	install_signals()
 	game=g
 	game.bike.add_child(lamp)
 	lamp.position=Vector3(0,1.1,-1.64)
@@ -126,6 +129,7 @@ func setup_lighting(g):
 
 func _process(dt):
 	if game!=null and not game.homes.inside: stroll(dt)
+	update_signals(dt)
 	if mode!=0 or game==null: return
 	clock=fmod(clock+dt/240.0,1.0)
 	step+=dt
@@ -228,6 +232,8 @@ func stroll(dt):
 		var person=walkers[i][0]
 		var t=street_clock*(1.12+.13*(i%4))+i*13
 		person.position.z=walkers[i][1]+absf(fposmod(t,76)-38)-19
+		var gap=person.position.distance_to(game.focus())
+		person.position.x=lerpf(person.position.x,round(person.position.x/66)*66+signf(person.position.x-round(person.position.x/66)*66)*(7.12+.55*clampf(4-gap,0,1)),1-exp(-dt*7))
 		person.visible=person.position.distance_squared_to(game.camera.global_position)<45*45
 		if not person.visible: continue
 		person.rotation.y=PI if fposmod(t,76)>38 else 0
@@ -242,7 +248,7 @@ const STOPS=[Vector3(-33,0,162),Vector3(-14,0,162),Vector3(14,0,162),Vector3(33,
 func south():
 	box(Vector3(0,-.11,164),Vector3(98,.22,59),"414c5a",true)
 	for side in [-1,1]:
-		box(Vector3(side*48,.65,164),Vector3(.5,1.3,59),"557579",true)
+		if side<0: box(Vector3(side*48,.65,164),Vector3(.5,1.3,59),"557579",true)
 		box(Vector3(side*71,.65,135),Vector3(130,1.3,.5),"557579",true)
 	box(Vector3(0,.65,193),Vector3(96,1.3,.5),"557579",true)
 	for i in STOPS.size():
@@ -288,3 +294,101 @@ func nearby_shop():
 	for i in STOPS.size():
 		if game.bike.position.distance_to(STOPS[i])<5: return i
 	return -1
+
+# A continuous street connects Vila Sul to the court. The narrow gaps
+# between the blocks remain walkable and rideable.
+func comunidade():
+	box(Vector3(80,-.11,164),Vector3(64,.22,58),"535563",true)
+	for z in [135,193]:
+		box(Vector3(80,.7,z),Vector3(64,1.4,.45),"47756e",true)
+	box(Vector3(112,.7,164),Vector3(.45,1.4,58),"47756e",true)
+	for z in [140,162,188]:
+		for x in [54,61,74,81,94,101]:
+			if z==188 and x>81: continue
+			var p=Vector3(x,0,z)
+			var floors=1+int(x*17+z*7)%3
+			var height=floors*2.8
+			var tint=["df835d","d7853a","45a69b","f1bc55","c77578","7192ba"][int(x+z)%6]
+			box(p+Vector3.UP*height*.5,Vector3(6.8,height,8),tint,true)
+			box(p+Vector3.UP*height,Vector3(7,.22,8.3),"bbafa2")
+			box(p+Vector3(.6,height+.62,0),Vector3(1.65,1.1,1.65),"214c7b")
+			for s in [-1,1]:
+				box(p+Vector3(-1.6,1.1,4*s),Vector3(1.36,2.2,.09),"624241")
+				for floor_id in floors:
+					var pane=p+Vector3(1.22,1.63+floor_id*2.8,4.04*s)
+					box(pane,Vector3(2.2,1.18,.12),"1d3646")
+					box(pane,Vector3(.07,1.18,.15),"e6dbbb")
+					box(pane+Vector3.UP*.7,Vector3(2.47,.12,.8),"a34c39")
+	for x in [51,65,85,106]:
+		box(Vector3(x,3.3,145),Vector3(.21,6.6,.21),"60443c",true)
+		box(Vector3(x,6.2,145),Vector3(.23,.2,2),"635343")
+	for z in [144.35,145.65]: box(Vector3(78,6.3,z),Vector3(55,.04,.04),"242432")
+	for x in range(51,109,6): box(Vector3(x,.013,151),Vector3(3,.02,.13),"ffe699")
+	box(Vector3(98,.01,179),Vector3(23,.012,23),"26756c")
+	for s in [-1,1]:
+		box(Vector3(98+s*10,.023,179),Vector3(.12,.01,20),"fff3cb")
+		box(Vector3(98,.023,179+s*10),Vector3(20,.01,.12),"fff3cb")
+	box(Vector3(98,.023,179),Vector3(.12,.01,20),"fff3cb")
+	var banner=Label3D.new()
+	banner.text="QUADRA   /   NOVA VISTA"
+	banner.font_size=52
+	banner.pixel_size=.024
+	banner.rotation.y=PI
+	banner.position=Vector3(98,3,191)
+	add_child(banner)
+	box(Vector3(98,3,191.15),Vector3(18,2,.2),"202039")
+	for x in [90,106]: box(Vector3(x,1.5,191.15),Vector3(.18,3,.18),"343c44",true)
+
+var signals=[]
+var phase_time=0.0
+
+func install_signals():
+	for axis in 2:
+		for road in [-66,66]:
+			for side in [-1,1]:
+				var base=Node3D.new()
+				add_child(base)
+				base.rotation.y=axis*PI/2+(PI if side<0 else 0)
+				base.position=Vector3(road,0,0) if axis==0 else Vector3(0,0,road)
+				Art.part(base,Vector3(6.3,2.6,10),Vector3(.12,5.2,.12),"344450")
+				Art.part(base,Vector3(4.65,5.1,10),Vector3(3.4,.14,.14),"344450")
+				Art.part(base,Vector3(3,4.66,10),Vector3(.62,1.07,.32),"132338")
+				var signal_lamp=Art.part(base,Vector3(3,4.66,10.17),Vector3(.36,.36,.11),"fc342b",2)
+				signal_lamp.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+				signals.append([axis,signal_lamp])
+
+func red(axis):
+	return fposmod(phase_time+axis*16,32)>=15
+
+func update_signals(dt):
+	phase_time=fposmod(phase_time+dt,32)
+	for signal_pair in signals:
+		var stop=red(signal_pair[0])
+		var light=signal_pair[1]
+		light.position.y=4.86 if stop else 4.46
+		light.material_override.albedo_color=Color("ff423c" if stop else "3cff91")
+
+func meetup():
+	# The line-up stays on the far edge, outside the delivery area.
+	for i in 3:
+		var display=Node3D.new()
+		add_child(display)
+		display.position=Vector3(93+i*4,.035,188)
+		display.rotation.y=.24
+		Art.bike(display,[1,3,2][i],Color(["ffc443","f44623","6450ef"][i]))
+		var visitor=preload("res://scripts/rider.gd").new()
+		display.add_child(visitor)
+		visitor.pose(1,false,0,false,0,0,0,0,0)
+		var cfg=ConfigFile.new()
+		cfg.set_value("pilot","helmet",i+2)
+		cfg.set_value("pilot","jacket",i+3)
+		visitor.outfit(cfg)
+		Art.collider(self,display.position+Vector3(0,.9,-.66),Vector3(1,1.8,2.3))
+	var neon=OmniLight3D.new()
+	add_child(neon)
+	neon.position=Vector3(98,3,186)
+	neon.light_color=Color("50ffcf")
+	neon.omni_range=11
+	neon.light_energy=1.8
+	neon.distance_fade_enabled=true
+	neon.distance_fade_begin=28

@@ -21,9 +21,11 @@ func run():
 	root.add_child(peer)
 	peer.hud.select("Jogar")
 	peer.bike.position.z-=10
-	for g in [game,peer]: g.group.join("ws://127.0.0.1:8098","teste")
+	for g in [game,peer]: g.group.join("ws://127.0.0.1:8096","teste")
 	await frames(70)
 	check(game.group.bikes.size()==1 and peer.group.bikes.size()==1,"two players")
+	check(game.group.remaining>0 and game.group.round_scores.size()==2,"shared clock")
+	check(game.group.bikes.values()[0].get_child(0).get_child(-1).jacket==peer.rider.jacket,"outfit sync")
 	peer.group.best=3.2
 	await frames(30)
 	check("3.2s" in game.group.info,"best time")

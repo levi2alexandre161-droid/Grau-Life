@@ -125,12 +125,17 @@ func run():
 	g.safe=g.SPAWN
 	g.safe_yaw=0
 	g.recover()
+	# Isolate the end wall from crossing cars. Traffic impacts are exercised below.
+	g.traffic.enabled=false
+	g.traffic.refresh()
 	await press("gas",620)
 	print(g.state," ",g.bike.position)
 	check(g.bike.position.z< -112 and not g.riding(),"full central avenue + impact")
 	await frames(150)
 	await press("reset",65)
 	check(g.riding(),"impact recovery")
+	g.traffic.enabled=true
+	g.traffic.refresh()
 	g.hud.open("Pausa")
 	var last=g.bike.position
 	await press("gas",5)

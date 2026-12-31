@@ -34,7 +34,10 @@ func advance(g,dt,gas,brake):
 	var brakes=17.0*(1.22 if g.career.has(1) else 1)
 	var traction=1-.16*absf(roll)-.08*sin(deg_to_rad(g.pitch))
 	var drag=.82+3.35*ratio*ratio+.65*(1-power)*minf(1,g.speed/4)
-	var force=torque*power*(drive-6.6*ratio)*traction
+	var mass=g.garage.MASS[g.garage.model]
+	var torque_curve=1.0+[.018,-.022,.04,.065][g.garage.model]*sin(PI*rpm/LIMIT[g.garage.model])
+	var force=torque*power*(drive-6.6*ratio)*traction*torque_curve
+	drag*=265.0/mass
 	var decel=brakes*pressure*(1-.26*sin(deg_to_rad(g.pitch)))
 	var accel=force-drag-decel-rear*8.5
 	if g.speed<=0: accel=maxf(0,accel)
@@ -111,7 +114,7 @@ func suspension(g,dt):
 	var load=Vector2(-.05,.042)*g.load_shift+Vector2(.021*pressure,.008*power)
 	load+=Vector2(-.02,.028)*sin(deg_to_rad(g.pitch))+Vector2.ONE*g.pump_strength*pump
 	var damping=g.damping*(1.35 if g.career.has(2) else 1.0)
-	g.spring_speed+=((road-load-body_height)*g.spring-g.spring_speed*damping)*dt
+	g.spring_speed+=((road-load-body_height)*g.spring-g.spring_speed*damping)*dt*265.0/g.garage.MASS[g.garage.model]
 	body_height+=g.spring_speed*dt
 	g.compression=(road-body_height).clamp(Vector2(-.084,-.084),Vector2(.145,.145))
 	body_height=road-g.compression
@@ -135,7 +138,7 @@ func suspension(g,dt):
 
 # Ratios expressed as fractions of top speed at the rev limit.
 const RATIOS=[.32,.49,.65,.79,.91,1.0]
-const LIMIT=[13500,9200,10600]
+const LIMIT=[13500,9200,10600,11200]
 var gear=0
 var rpm=1400.0
 var clutch=0.0

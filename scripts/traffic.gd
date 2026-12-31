@@ -117,10 +117,13 @@ func tick(dt):
 		var d=fposmod(travel[i],span)
 		var corner=d>111 if i<6 else d<span-109
 		var limit=(6.5 if i<6 else 4.5) if corner else 9.5+i%3
+		var stop_distance=distance_to_red(car.position,forward)
+		if stop_distance>=0: limit=minf(limit,sqrt(10*maxf(0,stop_distance)))
 		limit=minf(limit,sqrt(8*maxf(gap-6,0)))
 		for ahead in [13,9,5]:
 			if near_player(car.position+forward*ahead,3.1):
 				limit=minf(limit,float(ahead-5))
+		if crossing_risk(car.position,forward*pace[i]): limit=0.0
 		var stopping=limit<pace[i]-.05 or limit<1
 		pace[i]=move_toward(pace[i],limit,dt*(7 if stopping else 2.8))
 		if near_player(car.position+forward*2.4,3.35) or gap<5.5: pace[i]=0
@@ -138,3 +141,19 @@ func impact(hit,bike_velocity):
 	var relative=bike_velocity
 	if idx>=0: relative-=velocity[idx]
 	return maxf(0,-relative.dot(hit.get_normal()))
+
+func distance_to_red(p,forward):
+	var axis=0 if absf(forward.z)>.98 else 1
+	if not game.city.red(axis): return -1.0
+	var approach=-p.dot(forward)
+	if approach<10 or approach>32: return -1.0
+	return maxf(0,approach-12.8)
+
+# Estimate closest approach over the next 1.6 seconds.
+func crossing_risk(pos,velocity_car):
+	if not game.riding() or game.speed<2: return false
+	var offset=game.bike.position-pos
+	if offset.length_squared()>6400: return false
+	var relative=-game.bike.basis.z*game.speed-velocity_car
+	var eta=-offset.dot(relative)/maxf(.001,relative.length_squared())
+	return eta>0 and eta<1.6 and (offset+relative*eta).length_squared()<17

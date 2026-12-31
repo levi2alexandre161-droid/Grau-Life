@@ -108,13 +108,25 @@ func _draw():
 	if page!="" and page!="Editar":
 		draw_rect(Rect2(Vector2.ZERO,size),Color("08122768"))
 		panel(Rect2(46,40,500,size.y-80),INK,26)
-		label(Vector2(90,99),"G L    /    B E T A     0 8",18,MINT)
+		label(Vector2(90,99),"G L    /    B E T A     0 9",18,MINT)
 		label(Vector2(86,175),page.to_upper(),42 if page=="Configurações" else 49)
 		if page in ["Missões","Casas","Oficina"]:
 			career_panel()
 			return
 		var entries=["Jogar","Desafio da Avenida","Garagem","Cidade","Configurações","Controles"]
 		match page:
+			"Grupos":
+				var net=game.group
+				entries=["Vila","Centro","Quadra","Pilotar","Sair da sala","Voltar"]
+				panel(Rect2(580,162,size.x-632,423),INK)
+				label(Vector2(612,218),"ENCONTRO   /   "+net.room.to_upper().left(14),24,MINT)
+				label(Vector2(612,259),net.info if net.info!="" else "Escolha uma sala e depois toque em Pilotar.",20)
+				label(Vector2(612,299),"Melhor grau com pouso   •   %d s"%net.remaining,19)
+				var rank=0
+				for id in net.standings():
+					rank+=1
+					label(Vector2(612,302+rank*38),"%dº   P%s     %.2f s"%[rank,id,net.round_scores[id]],22,MINT if int(id)==net.number else WHITE)
+				label(Vector2(612,565),net.winner if net.winner!="" else "Rodadas de 90 s   •   servidor WebSocket necessário",17)
 			"Pausa": entries=["Continuar","Cidade","Configurações","Controles","Reiniciar","Passeio livre" if game.avenue.active else "Desafio da Avenida","Menu inicial"]
 			"Cidade":
 				var tour=game.tour
@@ -148,19 +160,23 @@ func _draw():
 					draw_circle(pos,22,INK)
 					draw_circle(pos,19,Color(g.PALETTE[i]))
 					menu["Cor "+str(i)]=Rect2(pos-Vector2(29,29),Vector2(58,58))
+				action("Rodas","Aros   /   "+("Carroceria" if g.rims==0 else g.COLORS[g.rims-1]),Rect2(580,size.y-112,255,54))
+				if not g.unlocked:
+					action("Brasa","Comprar Brasa 900   •   950 GL",Rect2(850,size.y-112,340,54),true)
+					label(Vector2(855,size.y-126),"Saldo insuficiente" if alert_time>0 else "Saldo   %d GL"%game.career.credits,21)
 				entries=["Trocar moto","Pintura   "+g.COLORS[g.paint],"Piloto","Oficina","Jogar","Voltar"]
 			"Piloto":
 				var r=game.rider
-				for row in 2:
-					var selected=r.helmet if row==0 else r.jacket
-					var y=225+row*112
-					label(Vector2(90,y),("Capacete" if row==0 else "Jaqueta")+"   /   "+r.NAMES[selected],23,MINT)
+				for row in 4:
+					var selected=[r.helmet,r.jacket,r.pants,r.shoes][row]
+					var y=215+row*88
+					label(Vector2(90,y),["Capacete","Jaqueta","Calça","Tênis"][row]+"   /   "+r.NAMES[selected],23,MINT)
 					for i in r.SWATCHES.size():
 						var pos=Vector2(113+i*59,y+48)
 						if i==selected: draw_circle(pos,26,WHITE)
 						draw_circle(pos,22,INK)
 						draw_circle(pos,19,Color(r.SWATCHES[i]))
-						menu[("helmet " if row==0 else "jacket ")+str(i)]=Rect2(pos-Vector2(29,29),Vector2(58,58))
+						menu[["helmet ","jacket ","pants ","shoes "][row]+str(i)]=Rect2(pos-Vector2(29,29),Vector2(58,58))
 				entries=["Jogar","Garagem"]
 			"Resultado","Queda":
 				var score="%d / 15 estrelas" % game.avenue.stars if page=="Resultado" else "Tente pousar com segurança"
@@ -185,7 +201,8 @@ func _draw():
 			var top=216
 			if page=="Controles": top=558
 			if page=="Garagem": top=367
-			if page in ["Piloto","Cidade","Avenida","Resultado","Queda"]: top=456
+			if page in ["Cidade","Avenida","Resultado","Queda"]: top=450
+			if page=="Piloto": top=545
 			var compact=page in ["Grau Life","Pausa","Garagem"]
 			var rect=Rect2(88-32*pow(1-reveal,3),top+i*(50 if compact else 59),413,46 if compact else 53)
 			menu[entries[i]]=rect
@@ -206,6 +223,9 @@ func _draw():
 		label(Vector2(size.x/2,77),"Salvar",25,INK,true)
 	else:
 		draw_motion()
+		if game.group.room!="" and game.group.remaining>0:
+			panel(Rect2(18,349,240,36),INK)
+			label(Vector2(138,374),game.group.winner if game.group.remaining>82 and game.group.winner!="" else "Rodada %ds  •  %.1fs"%[game.group.remaining,game.group.round_scores.get(str(game.group.number),0)],17,WHITE,true)
 		if game.group.info!="":
 			panel(Rect2(18,307,240,36),INK)
 			label(Vector2(138,332),game.group.info,17,MINT,true)
@@ -326,9 +346,11 @@ func map():
 	if not game.avenue.active:
 		var pos=game.focus()
 		if pos.z>80:
-			var block=Rect2(origin+Vector2(-48-pos.x,135-pos.z)*1.2,Vector2(115,69))
+			var block=Rect2(origin+Vector2(-48-pos.x,135-pos.z)*1.2,Vector2(192,69))
+			var court=Vector2(98-pos.x,179-pos.z)*1.2
 			var area=block.intersection(Rect2(26,24,180,180))
 			if area.has_area(): draw_rect(area,Color("516983"))
+			if absf(court.x)<80 and absf(court.y)<80: draw_arc(origin+court,7,0,TAU,16,MINT,3)
 			for shop in game.city.STOPS:
 				var pt=Vector2(shop.x-pos.x,shop.z-pos.z)*1.2
 				if absf(pt.x)<86 and absf(pt.y)<86: draw_circle(origin+pt,4,ORANGE)
@@ -370,7 +392,7 @@ func select(title):
 
 	if title.begins_with("Cor "):
 		game.garage.cycle(game,false,int(title.get_slice(" ",1)))
-	if title.begins_with("helmet ") or title.begins_with("jacket "):
+	if title.get_slice(" ",0) in ["helmet","jacket","pants","shoes"] and title.contains(" "):
 		game.settings.set_value("pilot",title.get_slice(" ",0),int(title.get_slice(" ",1)))
 		game.rider.outfit(game.settings)
 	career_action(title)
@@ -393,6 +415,17 @@ func select(title):
 			game.settings.set_value("ui","time",game.city.mode)
 		"Garagem": open("Garagem")
 		"Trocar moto": game.garage.cycle(game,true)
+		"Rodas":
+			game.garage.rims=(game.garage.rims+1)%7
+			game.settings.set_value("garage","rims",game.garage.rims)
+			game.garage.equip(game)
+		"Brasa":
+			if not game.garage.buy(game): insufficient()
+		"Encontro": game.career.start(4)
+		"Grupos": open("Grupos")
+		"Sair da sala": game.group.leave()
+		"Pilotar": select("Jogar")
+		"Vila","Centro","Quadra": game.group.enter(title.to_lower())
 		"Pintura": game.garage.cycle(game,false)
 		"Tela cheia": get_window().mode=Window.MODE_FULLSCREEN
 		"Sair da tela cheia": get_window().mode=Window.MODE_WINDOWED
@@ -513,6 +546,7 @@ func lobby():
 	var c=game.career
 	var width=size.x-628
 	var top=size.y-179
+	action("Grupos","Grupos   /   "+("entrar" if game.group.room=="" else game.group.room.left(12)),Rect2(585,52,270,54))
 	panel(Rect2(584,top,width,121),INK,19)
 	label(Vector2(606,top+33),"CARREIRA    /    %d GL"%c.credits,19,MINT)
 	label(Vector2(440+width,top+33),"%d entregas"%c.deliveries,18,WHITE)
@@ -546,7 +580,10 @@ func career_panel():
 			label(Vector2(x+30,260),"Passe pelos aros e pare dentro do último.",20)
 			for i in 3:
 				action("job%d"%i,["Reta","Bairro","Circuito"][i]+"     /     %d s     +%d GL"%[c.LIMIT[i],c.REWARD[i]],Rect2(x+30,288+82*i,w-60,62),i==0)
-			label(Vector2(x+30,565),"Queda ou tempo esgotado encerra a corrida.",18)
+			action("job3","Nova Vista    /    38 s    +300 GL",Rect2(x+30,530,w-60,51))
+			action("job4","Encontro   •   +400 GL",Rect2(88,487,414,49),true)
+			label(Vector2(90,562),"Dois aros de grau a 32° e pare no último.",18)
+			label(Vector2(90,587),"Vitórias %d    /    Recorde %.2f s"%[c.events,c.best_run],18,MINT)
 		else:
 			label(Vector2(90,272),"ENDEREÇO    /    "+h.NAMES[h.index],19)
 			for i in 3:
@@ -563,7 +600,7 @@ func career_panel():
 				draw_circle(point,10,Color(h.ACCENT[i]))
 				label(point+Vector2(18,6),h.NAMES[i],17)
 			action("Entrar","Entrar em casa",Rect2(x+32,532,w-64,48),true)
-		action("Voltar","Voltar",Rect2(88,587,414,52))
+		action("Voltar","Voltar",Rect2(88,604,414,52))
 	if alert_time>0: label(Vector2(94,575),alert,18,ORANGE)
 
 func career_action(id):
@@ -614,6 +651,7 @@ func trip():
 	var x=size.x/2
 	menu.erase("Porta")
 	menu.erase("Loja")
+	menu.erase("Encontro")
 	menu.erase("Bancada")
 	if h.inside:
 		panel(Rect2(20,20,205,96),INK)
@@ -631,6 +669,8 @@ func trip():
 	elif c.duration>0:
 		panel(Rect2(x-164,205,328,47),INK)
 		label(Vector2(x,236),c.notice,21,MINT,true)
+	elif game.bike.position.distance_to(Vector3(98,0,179))<8 and game.speed<.4 and game.riding():
+		action("Encontro","Prova de grau   •   400 GL",Rect2(x-157,210,314,50),true)
 	elif game.city.nearby_shop()>=0:
 		var shop=game.city.nearby_shop()
 		var title=game.city.SHOPS[shop] if shop!=1 else ("Aditivo • 10 GL" if c.boost<=0 else "Aditivo   %d s"%ceili(c.boost))

@@ -4,7 +4,8 @@ extends SceneTree
 const STREETS=[
 	[Vector2(2.7,-98)],
 	[Vector2(2.7,66),Vector2(65,66),Vector2(65,-34)],
-	[Vector2(2.7,0),Vector2(-65,0),Vector2(-65,-66),Vector2(1,-66)]
+	[Vector2(2.7,0),Vector2(-65,0),Vector2(-65,-66),Vector2(1,-66)],
+	[Vector2(68,151),Vector2(68,176),Vector2(98,179)]
 ]
 
 func _initialize():

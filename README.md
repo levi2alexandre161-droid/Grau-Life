@@ -1,10 +1,24 @@
-# Grau Life • Beta 08
+# Grau Life • Beta 09
 
 Simulador urbano em terceira e primeira pessoa, em GDScript para Godot **4.7.2 Standard**. A raiz do repositório já é a pasta do projeto. Importe `project.godot` no gerenciador, espere a importação e use F5. Escolha **Jogar** ou Enter. O modo individual dispensa plugins, login e serviços externos.
 
-## Beta 08 • Vila Sul
+## Nova Vista • Beta 09
 
-Em **Cidade → Partir • Vila Sul**, siga em frente entre as casas até a praça das motos. Também dá para chegar seguindo a avenida central para o sul. Estacione a menos de cinco metros das marcas laranja no minimapa e toque no nome do comércio ou aperte H. A oficina abre as peças, a concessionária abre o catálogo das três motos gratuitas e Entregas abre os trabalhos. Essas opções retornam ao fluxo do menu. No posto, 10 GL compram 9% de força adicional por 90 segundos em movimento. O aditivo dura apenas na sessão e fica suspenso no Desafio da Avenida.
+No menu inicial, toque em **Missões → Nova Vista** para fazer uma entrega pelas vielas. O trajeto começa na Vila Sul, passa entre as casas e termina no encontro da quadra. Também dá para chegar pela rua que sai a leste do posto. A quadra é o círculo verde no minimapa.
+
+- **Encontro** abre a prova em Missões ou ao parar de moto perto do centro da quadra. Em 16 segundos, passe por dois aros com a frente a pelo menos 32° e pare no terceiro com as duas rodas no chão. Na Vértice original, segure Grau até passar pelo segundo aro, solte e freie. A vitória paga 400 GL. O jogo salva o melhor tempo e o número de vitórias.
+- Na **Garagem**, 950 GL compram a Brasa 900. A compra equipa a moto e libera a troca permanente. A pintura dos aros é independente. Em Piloto, personalize também calça e tênis.
+- A massa combinada de piloto e moto afeta a resistência e o movimento das molas. Cada perfil tem curva de torque e amostra de escapamento sintetizada próprias. O som do veículo mais próximo varia com a distância e a aproximação.
+- Os veículos respeitam os semáforos nos cruzamentos centrais dos circuitos. Eles estimam onde estarão em relação à moto nos próximos 1,6 segundos. Ainda podem ocorrer colisões. Pedestres são visuais e se afastam da rua quando o jogador se aproxima.
+- No servidor incluído, entre em **Grupos**, selecione Vila, Centro ou Quadra, aguarde a identificação P1 a P6 e toque em Pilotar. Essas são salas independentes. Para ver o placar, volte ao menu inicial e abra Grupos. O servidor cronometra rodadas de 90 segundos e compara o maior tempo empinado com pouso de cada jogador. O resultado anterior aparece no início da rodada seguinte. Sair da sala remove seu tempo. Se a conexão cair, selecione a sala novamente. Hospedagem estática funciona somente para jogo individual.
+
+### Verificação da Beta 09
+
+Execute os scripts com perfis descartáveis. Em Linux use `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/vista.gd` para verificar compra, gravação, comandos da prova e decisões do trânsito. O teste de rotas inclui as quatro entregas. Com aiohttp instalado, rode `python3 -m unittest discover -s tests -p rounds.py` para checar o encerramento da rodada, quedas e a validação de dados. Para testar seis conexões, lotação, isolamento e pouso, rode `PYTHONPATH=. python3 tests/rooms.py`. O teste de dois clientes está descrito abaixo.
+
+## Vila Sul
+
+Em **Cidade → Partir • Vila Sul**, siga em frente entre as casas até a praça das motos. Também dá para chegar seguindo a avenida central para o sul. Estacione a menos de cinco metros das marcas laranja no minimapa e toque no nome do comércio ou aperte H. A oficina abre as peças, a concessionária abre o catálogo das três motos gratuitas e da Brasa 900 e Entregas abre os trabalhos. Essas opções retornam ao fluxo do menu. No posto, 10 GL compram 9% de força adicional por 90 segundos em movimento. O aditivo dura apenas na sessão e fica suspenso no Desafio da Avenida.
 
 ### Pilotagem avançada
 
@@ -26,9 +40,9 @@ python3 -m venv .venv
 
 Abra `http://127.0.0.1:8080/?sala=vila` em dois navegadores, toque Jogar e afaste uma moto da outra. Para uma rede local confiável, inicie com `HOST=0.0.0.0 PORT=8080 .venv/bin/python server/ride.py` e substitua 127.0.0.1 pelo IP local do servidor. Use o mesmo nome de sala, de 1 a 24 letras ASCII, números, hífen ou sublinhado. Sem parâmetro o jogo permanece individual. Em HTTPS o proxy precisa encaminhar WebSocket em /ride/.
 
-Cada grupo aceita até seis conexões. O indicador mostra seu número, a ocupação e o melhor grau pousado entre os conectados. Posição, modelo, cor, pose, inclinação e recorde da sessão são enviados ao servidor. As motos remotas são visuais, sem colisão, ocultas quando coincidem no mesmo ponto, em pausa ou a pé. Trânsito, relógio e progresso continuam locais. Os tempos são informados pelos clientes. Não há autenticação, proteção contra trapaça, servidor público ou classificação persistente. Use com pessoas de confiança.
+Cada grupo aceita até seis conexões. O indicador mostra seu número, a ocupação e o melhor grau pousado entre os conectados. Posição, modelo, cor, roupa, pose, inclinação e recorde da sessão são enviados ao servidor. As motos remotas são visuais, sem colisão, ocultas quando coincidem no mesmo ponto, em pausa ou a pé. Trânsito, horário do dia e progresso continuam locais. O servidor mede o tempo da rodada com base na inclinação informada pelos clientes. O recorde da sessão é informado pelo cliente. Não há autenticação, proteção contra trapaça, servidor público ou classificação persistente. Use com pessoas de confiança.
 
-Para testar a sala localmente use `PORT=8098 python3 server/ride.py` no ambiente com aiohttp e, em outro terminal, `godot --headless --script tests/group.gd`. Para testar pilotagem avançada, posto e acesso sul, use `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/stunts.gd`. Use perfis descartáveis para todos os testes.
+Para testar a sala localmente use `PORT=8096 python3 server/ride.py` no ambiente com aiohttp e, em outro terminal, `godot --headless --script tests/group.gd`. Para testar pilotagem avançada, posto e acesso sul, use `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/stunts.gd`. Use perfis descartáveis para todos os testes.
 
 ## Pilotagem básica
 
@@ -49,7 +63,7 @@ O lobby é individual. Os créditos GL são virtuais e ficam no dispositivo com 
 
 A Vila Central é gratuita. A Casa Oeste custa 480 GL e o Loft Norte, 850 GL. Selecione o endereço ativo em Casas para mudar a saída de Jogar. Toque em Entrar em casa ou pare junto ao marcador na rua e use H. Caminhe pelo interior e use F ou Sair para partir de moto. H dentro da casa abre a garagem. Os três endereços usam a mesma planta mobiliada com cores e identificação próprias. A entrada é por transição.
 
-As modificações são peças integradas ao jogo, compartilhadas pelas três motos. Na Oficina, tocar no preço compra e instala a peça. Depois é possível remover e reinstalar sem pagar novamente.
+As modificações são peças integradas ao jogo, compartilhadas pelas quatro motos. Na Oficina, tocar no preço compra e instala a peça. Depois é possível remover e reinstalar sem pagar novamente.
 
 | Peça | GL | Efeito |
 |---|---:|---|
@@ -140,6 +154,6 @@ Após importar, execute `godot --headless --fixed-fps 60 --script tests/smoke.gd
 
 Para repetir os testes de dinâmica use `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/handling.gd`. São 15 verificações, incluindo os sentidos do trânsito, aceleração, curva, ajuste por toque, roda livre, pouso, suspensão e ré. A lógica de pilotagem está em `scripts/dynamics.gd`.
 
-Executado no Godot 4.7.2 em Linux: importação, execução da cena, 96 verificações de spawn, câmeras, molejo, descer, deslocamento a pé, pulo, montar, dois toques simulados, deslocamento do minimapa, rodas, cinco poses, freio/pontos, curva, lombada, ragdoll, repouso, recuperação, travessia central e impacto, segunda recuperação e pausa. A Beta 06 inclui 21 verificações de pagamentos, peças, saldo, imóveis, interiores e entregas. Além das 96 verificações, o teste de direção percorre Reta, Bairro e Circuito com aceleração, curvas e frenagem simuladas, com trânsito desativado. Para reproduzir em Linux use `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/routes.gd`. A Beta 05 acrescenta 15 verificações da personalização, das novas poses, das sequências e do trânsito, incluindo colisão com carro e recuperação. A Beta 04 adiciona 22 verificações de comando único, soltura e frenagem, iluminação, posições das nove medalhas, progresso, recorde de distância e desbloqueio da pintura. Seis verificações cobrem a garagem, troca de modelos, cores, gravação e retorno ao jogo. Nove verificações cobrem a distância, os controles, a tela da prova, os arcos e dados da amostra de áudio, slalom e multiplicador, pouso e recorde, reinício, passagem sem grau, queda e volta ao passeio livre. Na Beta 07 houve exportação release e teste visual no Chromium com WebGL 2 por software, menu e controles por toque simulado. Não medimos desempenho real em celular, não testamos APK nem todas as esquinas, poses e combinações de tela.
+Executado no Godot 4.7.2 em Linux: importação, execução da cena, 96 verificações de spawn, câmeras, molejo, descer, deslocamento a pé, pulo, montar, dois toques simulados, deslocamento do minimapa, rodas, cinco poses, freio/pontos, curva, lombada, ragdoll, repouso, recuperação, travessia central e impacto, segunda recuperação e pausa. A Beta 06 inclui 21 verificações de pagamentos, peças, saldo, imóveis, interiores e entregas. Além das 96 verificações, o teste de direção percorre Reta, Bairro, Circuito e Nova Vista com aceleração, curvas e frenagem simuladas, com trânsito desativado. Para reproduzir em Linux use `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/routes.gd`. A Beta 05 acrescenta 15 verificações da personalização, das novas poses, das sequências e do trânsito, incluindo colisão com carro e recuperação. A Beta 04 adiciona 22 verificações de comando único, soltura e frenagem, iluminação, posições das nove medalhas, progresso, recorde de distância e desbloqueio da pintura. Seis verificações cobrem a garagem, troca de modelos, cores, gravação e retorno ao jogo. Nove verificações cobrem a distância, os controles, a tela da prova, os arcos e dados da amostra de áudio, slalom e multiplicador, pouso e recorde, reinício, passagem sem grau, queda e volta ao passeio livre. Na Beta 07 houve exportação release e teste visual no Chromium com WebGL 2 por software, menu e controles por toque simulado. Não medimos desempenho real em celular, não testamos APK nem todas as esquinas, poses e combinações de tela.
 
 Física assistida com corpo cinemático, suspensão visual de duas molas e altura analítica das lombadas. O colisor permanece estável durante o grau. O piloto é estilizado e as juntas simplificadas podem produzir interseções nas transições. O retorno após a reação reposiciona no último trecho seguro. Colisores conservadores podem bloquear partes livres dos lotes. O mapa é esquemático. A conversão do material pelo importador pode alterar o brilho original.

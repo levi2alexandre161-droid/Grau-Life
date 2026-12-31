@@ -41,8 +41,14 @@ const SWATCHES=["ff6028","00dbc0","277aff","fece24","be58f0","f8faff","172038"]
 const NAMES=["Fogo","Menta","Azul","Sol","Uva","Neve","Grafite"]
 var helmet=0
 var jacket=1
+var pants=6
+var shoes=6
 
 func outfit(settings):
+	pants=clampi(settings.get_value("pilot","pants",6),0,6)
+	shoes=clampi(settings.get_value("pilot","shoes",6),0,6)
+	for i in [4,5,8,9]: limbs[i].get_child(0).material_override.albedo_color=Color(SWATCHES[pants])
+	for i in [5,9]: tips[i].get_child(0).material_override.albedo_color=Color(SWATCHES[shoes])
 	helmet=clampi(settings.get_value("pilot","helmet",0),0,SWATCHES.size()-1)
 	jacket=clampi(settings.get_value("pilot","jacket",1),0,SWATCHES.size()-1)
 	limbs[1].get_child(0).material_override.albedo_color=Color(SWATCHES[helmet])
@@ -64,8 +70,15 @@ func _ready():
 		Art.part(n,Vector3.ZERO,Vector3(width,1,.28 if i==0 else width),color,2 if i==1 else 1)
 		if i==1:
 			Art.part(n,Vector3(0,0,-.11),Vector3(.32,.49,.16),"122037",2)
+		if i in [4,8]:
+			Art.part(n,Vector3(0,-.14,-.055),Vector3(.17,.154,.105),"202637",2)
+		if i in [2,6]:
+			Art.part(n,Vector3(0,.11,0),Vector3(.167,.17,.17),"293446",2)
 		if i==0:
 			Art.part(n,Vector3(0,.16,0),Vector3(.4,.15,.3),"00dbc0",1)
+			for side_sign in [-1,1]:
+				Art.part(n,Vector3(side_sign*.09,.074,.144),Vector3(.15,.043,.017),"e9eeed").rotation.z=side_sign*.34
+			Art.part(n,Vector3(0,-.2,0),Vector3(.406,.053,.285),"151c23",1)
 
 		if i in [3,5,7,9]:
 			var shoe=i in [5,9]
