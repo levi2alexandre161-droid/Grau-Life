@@ -1,6 +1,18 @@
-# Grau Life • Beta 09
+# Grau Life • Beta 10
 
 Simulador urbano em terceira e primeira pessoa, em GDScript para Godot **4.7.2 Standard**. A raiz do repositório já é a pasta do projeto. Importe `project.godot` no gerenciador, espere a importação e use F5. Escolha **Jogar** ou Enter. O modo individual dispensa plugins, login e serviços externos.
+
+## Beta 10 • Replay do grau
+
+Faça um grau de pelo menos 0,4 segundo e pouse. Toque em **Rever** no aviso de pouso, pressione **V** enquanto pilota com as duas rodas no chão ou abra **Pausa → Rever último grau**. Também é possível abrir o replay pelo menu inicial na mesma sessão. Se cair na tentativa seguinte, o último pouso válido continua disponível.
+
+- Arraste o dedo ou o mouse na linha do tempo para pausar e localizar um instante. Alterne entre câmera lateral, frontal e órbita. O botão de velocidade passa por 0,5×, 1× e 0,25×.
+- A altura das barras indica o ângulo. Verde marca a faixa de 49° a 59° com variação abaixo de 24° por segundo. Laranja indica mais de 67°. O resumo informa duração, distância, pico e tempo equilibrado no grau completo.
+- O replay guarda até 12 segundos de poses a 60 Hz, incluindo até 0,4 segundo após o pouso. Em manobras longas, apenas o trecho final aparece na linha do tempo. Fica em memória até fechar ou recarregar. A cena é uma reconstrução visual local sem áudio, tráfego ou oponentes. Não gera um arquivo de vídeo. A partida local pausa e os relógios do servidor seguem correndo.
+- Em **Configurações → Imagem**, escolha Nítida (100%), Equilibrada (82%) ou Leve (66%, sem sombras e com menor distância de visão). A escala afeta a cena 3D e preserva a interface. O primeiro acesso em aparelhos detectados como táteis usa Equilibrada.
+- A câmera suaviza as reações à suspensão e antecipa curvas. O piloto apoia o pé esquerdo ao parar e desloca o quadril ao levantar a roda traseira.
+
+Para testar o replay com um perfil descartável, execute `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/replay.gd` na raiz do projeto. A suíte verifica a reprodução independente, busca, câmeras, retorno sem pagamento duplicado, recuperação do último pouso e níveis de qualidade.
 
 ## Nova Vista • Beta 09
 

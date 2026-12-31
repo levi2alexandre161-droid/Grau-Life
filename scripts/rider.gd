@@ -10,13 +10,17 @@ var tuck=0.0
 var lean=0.0
 var fork=0.0
 var landing=0.0
+var support=0.0
+var braking=0.0
 var breathing=0.0
 var bend=0.0
 var tips={}
 
 func follow(g,dt):
 	var response=1-exp(-dt*9)
-	turn=lerpf(turn,g.ride.yaw_rate*.17,response)
+	turn=lerpf(turn,g.ride.yaw_rate*.24,response)
+	support=move_toward(support,1-smoothstep(.15,2.5,g.speed+g.ride.reverse*3),dt*4.8)
+	braking=lerpf(braking,g.ride.rl/38.0,response)
 	tuck=lerpf(tuck,clampf(g.speed/42+g.load_shift*.26,0,1),response)
 	lean=lerpf(lean,g.ride.roll,response)
 	fork=g.ride.fork_angle
@@ -95,6 +99,8 @@ func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 	stride+=dt*minf(12,pace*2.8)
 	breathing+=dt*3.7
 	if walk:
+		support=0
+		braking=0
 		turn=0
 		tuck=0
 		lean=0
@@ -111,6 +117,7 @@ func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 	var rise=sin(mount*PI)
 	var hip=Vector3(.14*side-.058*lean,.945+.21*stand+.18*rise,-.4-.065*stand+.055*bend).lerp(Vector3(0,.87+.04*abs(swing),0),mount)
 	hip+=Vector3(0,.025*chair+.63*surf,.16*chair-.065*surf)
+	hip+=Vector3(-.055*support,.06*braking,.13*braking)*(1-mount)
 	hip.y-=dip+pain*.49+.047*landing+.055*float(air)
 	var fold=-.51*surf-.28*chair+.52+tuck*.24+pitch*.005+landing*.19-.12*bend
 	var shoulder=hip+Vector3(side*.13-lean*.13,.56*cos(fold)-.12*pain,-.56*sin(fold)-pain*.25)
@@ -129,6 +136,7 @@ func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 		hand=hand.lerp(shoulder+Vector3(s*.16,.12,-.12),pain)
 		var elbow=joint(arm,hand,Vector3(s*.55,-1,.65),.34)
 		var foot=Vector3(s*.25,.36,-.49).lerp(Vector3(s*.14,.07,-s*swing*.35),mount)
+		if s<0: foot=foot.lerp(Vector3(-.34,.075+dip,-.41),support*(1-mount))
 		foot=foot.lerp(hip+Vector3(.89*s,-.13,-.15),wings)
 		foot=foot.lerp(Vector3(s*.32,1.03,-1.06),chair)
 		foot=foot.lerp(Vector3(s*.09,.963,-.37+s*.157),surf)

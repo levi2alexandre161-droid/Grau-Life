@@ -1,5 +1,7 @@
 extends Control
 var game
+var quality=0
+var scrub=-2
 var page="Grau Life"
 var touch=DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
 var stick=true
@@ -30,11 +32,20 @@ func _ready():
 	custom=cfg.get_value("ui","buttons",{})
 	factor=cfg.get_value("ui","size",1.0)
 	touch=cfg.get_value("ui","touch",touch)
-	game.city.sun.shadow_enabled=cfg.get_value("ui","shadow",true)
+	quality=clampi(cfg.get_value("ui","quality",1 if touch else 0),0,2)
+	apply_quality()
 	preload("res://scripts/fullscreen.gd").install()
 	open(page)
 
+func apply_quality():
+	game.get_viewport().scaling_3d_scale=[1.0,.82,.66][quality]
+	game.city.sun.shadow_enabled=quality!=2 and game.settings.get_value("ui","shadow",true)
+	game.camera.far=[410,300,175][quality]
+
 func open(next):
+	if page=="Replay" and next!="Replay":
+		scrub=-2
+		game.replay.close(game)
 	for id in fingers.keys(): release(id)
 	drag=""
 	if page in ["Garagem","Piloto","Oficina"] and next not in ["Garagem","Piloto","Oficina"]:
@@ -55,6 +66,7 @@ var reveal=1.0
 var angle=.31
 func _process(dt):
 	alert_time-=dt
+	if page=="Replay": game.replay.update(game,dt)
 	reveal=minf(1,reveal+dt*4.2)
 	if page=="": fx_time+=dt
 	for key in buttons:
@@ -104,15 +116,24 @@ func layout():
 		buttons[a]=[pos.clamp(Vector2.ONE*radius,size-Vector2.ONE*radius),radius]
 
 func _draw():
+	if page=="Replay":
+		replay_panel()
+		return
 	layout()
 	if page!="" and page!="Editar":
 		draw_rect(Rect2(Vector2.ZERO,size),Color("08122768"))
 		panel(Rect2(46,40,500,size.y-80),INK,26)
-		label(Vector2(90,99),"G L    /    B E T A     0 9",18,MINT)
+		label(Vector2(90,99),"G L    /    B E T A     1 0",18,MINT)
 		label(Vector2(86,175),page.to_upper(),42 if page=="Configurações" else 49)
 		if page in ["Missões","Casas","Oficina"]:
 			career_panel()
 			return
+		if page in ["Pausa","Grau Life"] and not game.replay.clip.is_empty():
+			action("Replay","Rever último grau",Rect2(585,119,270,54),true)
+		if page=="Configurações":
+			panel(Rect2(580,185,530,178),INK)
+			action("Qualidade","Imagem   /   "+["Nítida","Equilibrada","Leve"][quality],Rect2(610,215,470,56),true)
+			label(Vector2(610,317),["Resolução 3D completa","82% de resolução 3D","66% de resolução 3D, sem sombras"][quality],20)
 		var entries=["Jogar","Desafio da Avenida","Garagem","Cidade","Configurações","Controles"]
 		match page:
 			"Grupos":
@@ -188,7 +209,7 @@ func _draw():
 					label(Vector2(90,235+i*39),["Passe pelos 5 arcos de grau.","+1 por passar acima de 24°","+1 por equilibrar entre 49° e 59°","+1 em pé ou de lado • T ou Pose","Pouse após o último arco."][i],21,MINT if i==0 else WHITE)
 				entries=["Largar","Voltar"]
 			"Configurações":
-				entries=["Motor   "+("SIM" if game.sound else "NÃO"),"Toque   "+("SIM" if touch else "NÃO"),"Direção   "+("Analógico" if stick else "Setas"),"Tamanho   %d%%"%roundi(factor*100),"Posicionar botões","Sombras   "+("SIM" if game.city.sun.shadow_enabled else "NÃO"),"Voltar"]
+				entries=["Motor   "+("SIM" if game.sound else "NÃO"),"Toque   "+("SIM" if touch else "NÃO"),"Direção   "+("Analógico" if stick else "Setas"),"Tamanho   %d%%"%roundi(factor*100),"Posicionar botões","Sombras   "+("Modo leve" if quality==2 else ("SIM" if game.city.sun.shadow_enabled else "NÃO")),"Voltar"]
 			"Controles":
 				entries=["Voltar"]
 				var i=0
@@ -258,7 +279,11 @@ func _draw():
 		elif game.combo.size()>=5: line="Pouse para +%d!"%game.combo_bonus()
 		elif game.balanced(): line="No ponto!"
 		if game.avenue.active: line=game.avenue.hint(game.bike.position)
-		if game.note_time>0: line=game.stunt_note
+		menu.erase("Rever")
+		if game.note_time>0:
+			line=game.stunt_note
+			if game.riding() and game.timer==0 and not game.replay.clip.is_empty() and not game.avenue.active:
+				action("Rever","Rever   [V]",Rect2(x+169,146,138,50))
 		if game.state==game.State.PAIN and game.elapsed>.62: line="R  •  Levantar"
 		if line:
 			panel(Rect2(x-154,146,308,50),INK)
@@ -452,7 +477,26 @@ func select(title):
 		"Toque": touch=!touch
 		"Direção": stick=!stick
 		"Tamanho": factor=.8 if factor>=1.19 else factor+.1
-		"Sombras": game.city.sun.shadow_enabled=!game.city.sun.shadow_enabled
+		"Sombras":
+			if quality!=2: game.city.sun.shadow_enabled=!game.city.sun.shadow_enabled
+		"Qualidade":
+			quality=(quality+1)%3
+			game.settings.set_value("ui","quality",quality)
+			apply_quality()
+		"Rever":
+			previous=""
+			open("Replay")
+			game.replay.begin(game)
+		"Replay":
+			if not game.replay.clip.is_empty():
+				open("Replay")
+				game.replay.begin(game)
+		"Fechar": open(previous)
+		"Ângulo": game.replay.view=(game.replay.view+1)%3
+		"Ritmo": game.replay.rate={.25:.5,.5:1.0,1.0:.25}[game.replay.rate]
+		"Rodar":
+			if game.replay.time>=game.replay.clip.size()-1: game.replay.time=0
+			game.replay.playing=not game.replay.playing
 		"Posicionar botões":
 			touch=true
 			open("Editar")
@@ -463,7 +507,7 @@ func select(title):
 	if title.begins_with("Toque") or page=="Editar": game.settings.set_value("ui","touch",touch)
 	game.settings.set_value("ui","size",factor)
 	game.settings.set_value("ui","buttons",custom)
-	game.settings.set_value("ui","shadow",game.city.sun.shadow_enabled)
+	if quality!=2: game.settings.set_value("ui","shadow",game.city.sun.shadow_enabled)
 	game.save_stats()
 
 func release(id):
@@ -484,6 +528,9 @@ func _notification(what):
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.is_action_pressed("replay") and page=="" and game.riding() and game.timer==0 and not game.replay.clip.is_empty():
+			select("Rever")
+			return
 		if e.keycode==KEY_H and page=="": select("Bancada" if game.homes.inside else ("Loja" if game.city.nearby_shop()>=0 else "Porta"))
 		if e.is_action_pressed("lift"): game.request_lift()
 		if e.keycode==KEY_ENTER and page in ["Avenida","Resultado","Queda"]: select("Largar")
@@ -498,6 +545,16 @@ func _input(e):
 	if mouse and e.device==InputEvent.DEVICE_ID_EMULATION: return
 	var id=-1 if mouse else e.index
 	var p=e.position
+	if page=="Replay":
+		if e is InputEventMouseButton or e is InputEventScreenTouch:
+			if not e.pressed and id==scrub:
+				scrub=-2
+				return
+			if e.pressed and Rect2(85,size.y-160,size.x-170,46).has_point(p): scrub=id
+		if id==scrub:
+			game.replay.playing=false
+			game.replay.time=clampf((p.x-100)/(size.x-200),0,1)*(game.replay.clip.size()-1)
+			return
 	if e is InputEventMouseButton or e is InputEventScreenTouch:
 		if not e.pressed:
 			release(id)
@@ -678,3 +735,27 @@ func trip():
 	elif h.nearby()>=0:
 		var i=h.nearby()
 		action("Porta",("Entrar" if h.owns(i) else "Casas")+"   [H]",Rect2(x-104,210,208,50),true)
+
+func replay_panel():
+	var r=game.replay
+	var f=r.clip[floori(r.time)]
+	panel(Rect2(50,44,468,138),INK)
+	label(Vector2(76,80),"REPLAY    /    %.2f s     •     Pico %.1f°"%[r.duration,r.peak],21,MINT)
+	label(Vector2(76,116),"%d km/h     %.1f°     %s"%[f[1]*3.6,f[2],game.POSES[f[4]]],23)
+	label(Vector2(76,153),"%.0f m    •    %.2f s no ponto    •    %d%%"%[r.meters,r.balanced_time,roundi(100*r.balanced_time/r.duration)],20,MINT)
+	panel(Rect2(58,size.y-197,size.x-116,175),INK)
+	var start=Vector2(100,size.y-137)
+	var end=Vector2(size.x-100,start.y)
+	var head=start.lerp(end,r.time/maxf(1,r.clip.size()-1))
+	for i in 120:
+		var sample=r.clip[roundi(i*(r.clip.size()-1)/119.0)]
+		var mark=start.lerp(end,i/119.0)-Vector2(0,10)
+		var color=MINT if sample[5] else (ORANGE if sample[2]>67 else Color("7589a8"))
+		draw_line(mark,mark+Vector2.UP*sample[2]*.42,color,4)
+	draw_line(start,end,Color("4a566a"),7)
+	draw_line(start,head,MINT,7)
+	draw_circle(head,12,WHITE)
+	var names=["Pausar" if r.playing else "Reproduzir",str(r.rate)+"×",r.VIEWS[r.view],"Voltar"]
+	var width=(size.x-236)/4
+	for i in 4:
+		action(["Rodar","Ritmo","Ângulo","Fechar"][i],names[i],Rect2(100+i*(width+12),size.y-100,width,56),i==0)

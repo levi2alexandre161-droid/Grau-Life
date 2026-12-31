@@ -15,6 +15,7 @@ renderer/rendering_method.mobile="gl_compatibility"
 lights_and_shadows/directional_shadow/size=1024
 [input]
 gas={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":87)]}
+replay={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":86)]}
 clutch={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":88)]}
 rear={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":90)]}
 brake={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":83)]}

@@ -78,6 +78,7 @@ func cancel_lift():
 	throttle=0
 	lift_locked=Input.is_action_pressed("lift")
 
+var replay=preload("res://scripts/replay.gd").new()
 var group=preload("res://scripts/group.gd").new()
 var sparks=CPUParticles3D.new()
 var motor=preload("res://scripts/motor.gd").new()
@@ -184,6 +185,7 @@ func save_stats():
 
 func finish(landed=true):
 	if timer>0:
+		replay.finish(self,landed)
 		best_time=maxf(best_time,timer)
 		if landed:
 			tour.record(int(distance))
@@ -219,6 +221,7 @@ func crash():
 	omega=0
 
 func recover():
+	replay.recording=false
 	ride=Ride.new()
 	frame.position.y=0
 	frame.rotation.x=0
@@ -387,6 +390,7 @@ func drive(dt):
 	ride.stoppie(self,dt,brake)
 	ride.suspension(self,dt)
 	place_rider(dt,0)
+	replay.capture(self)
 
 func bump(p):
 	if absf(p.x)>5.5: return 0.0
@@ -424,19 +428,26 @@ func focus():
 	if not riding(): return rider.position
 	return bike.position
 
+var cam_turn=0.0
+var cam_dip=0.0
 func update_camera(dt):
+	var response=1-exp(-dt*6)
+	cam_turn=lerpf(cam_turn,clampf(ride.yaw_rate,-1,1) if riding() else 0.0,response)
+	cam_dip=lerpf(cam_dip,ride.body_height.y*.35-ride.impact*.055 if riding() else 0.0,response)
+
 	camera.fov=lerpf(camera.fov,65+speed*.34,1-exp(-dt*4))
 	var basis=bike.basis if riding() else rider.basis
 	var target=focus()+Vector3.UP*(1.17+pitch*.007 if riding() else .85)
 	var desired=target+basis.z*(3.85+speed*.022)+Vector3.UP*1.08+basis.x*pitch*.032
 	if riding():
-		target+=basis.x*(-ride.yaw_rate*.34)+Vector3.UP*(ride.body_height.y*.24-ride.impact*.064)
+		target+=basis.x*(-cam_turn*(.34+.016*speed))+Vector3.UP*cam_dip
 		desired+=Vector3.UP*ride.impact*.12
 	var fp=first and (riding() or state in [State.WALK,State.RUN,State.JUMP])
 	rider.limbs[1].visible=not fp
 	if fp:
 		desired=rider.global_transform*rider.get_bone_global_pose(1).origin-basis.z*.2
-		target=desired-basis.z*6-Vector3.UP*.65
+		target=desired-basis.z*6-Vector3.UP*.65-basis.x*cam_turn*.82
+		if riding(): desired.y+=cam_dip
 		cam_pos=desired
 	else:
 		cam_pos=cam_pos.lerp(desired,1-exp(-dt*11))
