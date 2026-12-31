@@ -120,8 +120,8 @@ func update(g,dt):
 		pilot.limbs[i].get_child(0).scale.y=lerpf(a[18+i],b[18+i],time-k)
 		if pilot.tips.has(i): pilot.tips[i].position.y=(pilot.limbs[i].get_child(0).scale.y-.04)*.5
 	var angle=[1.32,2.8,TAU*time/maxf(1,clip.size()-1)][view]
-	var target=rig.position+Vector3.UP*(1.04+.004*clip[k][2])-rig.basis.z*.56
-	var eye=target+rig.basis*Vector3(3.84*sin(angle),.38,3.84*cos(angle))
+	var target=rig.position+Vector3.UP*(.68+.002*clip[k][2])-rig.basis.z*.56
+	var eye=target+rig.basis*Vector3(4.72*sin(angle),.38,4.72*cos(angle))
 	var hit=g.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(target,eye,1))
 	if hit: eye=hit.position+hit.normal*.14
 	camera.position=eye

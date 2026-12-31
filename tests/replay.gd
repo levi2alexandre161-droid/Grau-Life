@@ -50,6 +50,10 @@ func run():
 	h._input(e)
 	e.pressed=false
 	h._input(e)
+	r.view=0
+	r.update(game,0)
+	var contact=r.camera.unproject_position(r.rig.position)
+	check(contact.y<h.size.y-197 and contact.y>0,"rear tyre clears controls")
 	check(absf(r.time/(r.clip.size()-1)-.5)<.01,"scrub")
 	h.select("Ângulo")
 	h.select("Rodar")
