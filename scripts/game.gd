@@ -25,6 +25,9 @@ var steer=0.0
 var pitch=0.0
 var omega=0.0
 const POSES=["Sentado","Em pé","Lateral","Uma mão","Asa"]
+var career=preload("res://scripts/career.gd").new()
+var homes=preload("res://scripts/homes.gd").new()
+var load_shift=0.0
 var traffic=preload("res://scripts/traffic.gd").new()
 var style=0
 var combo=[]
@@ -83,6 +86,10 @@ func balanced():
 	return absf(pitch-54)<=5 and absf(omega)<24
 
 func restart(challenge):
+	career.cancel()
+	homes.inside=false
+	homes.room.hide()
+	homes.markers.visible=not challenge
 	avenue.stop()
 	if rider.bodies.size(): rider.release()
 	finish(false)
@@ -101,6 +108,10 @@ func _ready():
 	best_score=settings.get_value("stats","score",0)
 	best_time=settings.get_value("stats","time",0.0)
 	add_child(city)
+	add_child(career)
+	career.setup(self)
+	add_child(homes)
+	homes.setup(self)
 	add_child(avenue)
 	add_child(tour)
 	tour.setup(self)
@@ -157,6 +168,7 @@ func finish(landed=true):
 		if landed:
 			tour.record(int(distance))
 			points+=combo_bonus()
+			career.landing(distance,combo.size(),points)
 			best_combo=maxi(best_combo,combo.size())
 			settings.set_value("stats","combo",best_combo)
 		else: points*=.5
@@ -175,6 +187,9 @@ func finish(landed=true):
 	distance=0
 
 func crash():
+	if career.route>=0:
+		career.cancel()
+		career.message("Entrega interrompida")
 	cancel_lift()
 	finish(false)
 	change(State.FALL)
@@ -183,6 +198,7 @@ func crash():
 	omega=0
 
 func recover():
+	load_shift=0
 	cancel_lift()
 	if traffic.occupied(safe):
 		safe=SPAWN
@@ -232,6 +248,15 @@ func _physics_process(dt):
 		return
 	elapsed+=dt
 	note_time-=dt
+	if homes.inside:
+		if Input.is_action_just_pressed("cam"): first=!first
+		if Input.is_action_just_pressed("mount") or Input.is_action_just_pressed("reset"):
+			homes.leave()
+			return
+		walk(dt)
+		update_camera(dt)
+		return
+	career.tick(dt)
 	traffic.tick(dt)
 	tour.tick(dt)
 	if not Input.is_action_pressed("lift"): lift_locked=false
@@ -293,7 +318,13 @@ func drive(dt):
 	throttle=0 if brake>0 else maxf(float(auto_lift),Input.get_action_strength("gas"))
 	var gas=throttle
 	steer=move_toward(steer,Input.get_axis("left","right"),dt*4)
-	speed=clampf(speed+dt*(gas*(garage.ACCEL[garage.model]-8*speed/max_speed)-1.45-17*brake),0,max_speed)
+	# Aerodynamic drag and weight transfer. Upgrades are shared by the fleet.
+	var drive_force=garage.ACCEL[garage.model]*(1.15 if career.has(0) else 1.0)
+	var brake_force=17.0*(1.22 if career.has(1) else 1.0)
+	var ratio=speed/max_speed
+	var accel=gas*(drive_force-6*ratio)-1.45-2*ratio*ratio-brake_force*brake
+	load_shift=lerpf(load_shift,clampf(accel/17,-1,1),1-exp(-dt*9))
+	speed=clampf(speed+dt*accel,0,max_speed)
 	# A walking-speed back-up frees the front wheel at dead ends.
 	if brake and speed==0 and not Input.is_action_pressed("gas") and not lift_locked and pitch==0 and not avenue.active:
 		bike.move_and_collide(bike.basis.z*dt*1.45)
@@ -361,9 +392,9 @@ func bump(p):
 
 func suspension(dt,brake,gas):
 	var road=Vector2(bump(bike.position-bike.basis.z*1.46) if pitch<4 else 0,bump(bike.position))
-	var load=Vector2(brake*.064,gas*.025)+road*.55
+	var load=Vector2(-.046,.036)*load_shift+Vector2(.02*brake,.01*gas)+road*.55
 	if Input.is_action_pressed("bounce"): load+=Vector2.ONE*pump_strength
-	spring_speed+=((load-compression)*spring-spring_speed*damping)*dt
+	spring_speed+=((load-compression)*spring-spring_speed*damping*(1.35 if career.has(2) else 1.0))*dt
 	compression=(compression+spring_speed*dt).clamp(Vector2(-.03,-.03),Vector2(.14,.14))
 	for i in 2:
 		wheels[i].position.y=.32+road[1-i]
@@ -390,7 +421,7 @@ func walk(dt):
 	state=State.JUMP if not walker.is_on_floor() else (State.RUN if run and dir else State.WALK)
 	rider.global_transform=walker.global_transform
 	rider.pose(dt,true,v.length(),state==State.JUMP,1,0,0,0,0)
-	if Input.is_action_just_pressed("mount") and state!=State.JUMP and walker.position.distance_to(bike.position)<1.8 and speed<.4:
+	if not homes.inside and Input.is_action_just_pressed("mount") and state!=State.JUMP and walker.position.distance_to(bike.position)<1.8 and speed<.4:
 		exit_pos=walker.position
 		walker_shape.disabled=true
 		change(State.ON)

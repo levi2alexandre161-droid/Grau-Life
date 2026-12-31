@@ -1,6 +1,31 @@
-# Grau Life • Beta 05
+# Grau Life • Beta 06
 
 Simulador urbano em terceira e primeira pessoa, em GDScript para Godot **4.7.2 Standard**. A raiz do repositório já é a pasta do projeto. Importe `project.godot` no gerenciador, espere a importação e use F5. Escolha **Jogar** ou Enter. Não há dependências de plugins, login ou serviços externos.
+
+## Carreira
+
+O lobby é individual. Os créditos GL são virtuais e ficam no dispositivo com o progresso, os imóveis e as peças. Cada perfil recebe 250 GL iniciais. O painel de carreira abre Missões, Oficina e Casas.
+
+- Pouse um grau de pelo menos cinco metros para ganhar entre 2 e 180 GL pela pontuação. Quedas e reinícios não pagam.
+- Os bônus únicos são 150 GL por 30 m, 200 GL por três poses, 250 GL por 500 pontos e 150 GL pela primeira entrega. As três metas de manobras também exigem pouso e os cinco metros mínimos.
+- Em Missões, escolha Reta (25 s, 140 GL), Bairro (42 s, 240 GL) ou Circuito (60 s, 360 GL). Todas começam na Vila Central. Siga os aros verdes na ordem e freie dentro do último com a frente no chão e velocidade abaixo de 3,6 km/h. O minimapa aponta o próximo aro. Queda, reinício, retorno ao menu ou tempo esgotado encerram a tentativa. É possível repetir as entregas.
+- O saldo e os prêmios são gravados em user://life.cfg. O navegador pode limpar esse armazenamento. Não há sincronização entre aparelhos.
+
+## Casas e oficina
+
+A Vila Central é gratuita. A Casa Oeste custa 480 GL e o Loft Norte, 850 GL. Selecione o endereço ativo em Casas para mudar a saída de Jogar. Toque em Entrar em casa ou pare junto ao marcador na rua e use H. Caminhe pelo interior e use F ou Sair para partir de moto. H dentro da casa abre a garagem. Os três endereços usam a mesma planta mobiliada com cores e identificação próprias. A entrada é por transição.
+
+As modificações são peças integradas ao jogo, compartilhadas pelas três motos. Na Oficina, tocar no preço compra e instala a peça. Depois é possível remover e reinstalar sem pagar novamente.
+
+| Peça | GL | Efeito |
+|---|---:|---|
+| Injeção | 250 | +15% de força inicial |
+| Freios | 180 | +22% de força de frenagem |
+| Suspensão | 220 | +35% de amortecimento |
+| Escape | 160 | Ponteira escura e motor mais grave |
+| Neon | 120 | Iluminação turquesa sob o chassi |
+
+A velocidade altera a resistência ao avanço. A aceleração longitudinal transfere a carga entre as molas dianteira e traseira. Esses efeitos complementam a física assistida do grau.
 
 ## Tela cheia e garagem
 
@@ -77,8 +102,8 @@ Use os templates da mesma versão e siga a [documentação Android](https://docs
 
 ## Validação
 
-Após importar, execute `godot --headless --fixed-fps 60 --script tests/smoke.gd` com perfil de teste, pois jogar a sequência grava recordes. Em Linux use um perfil temporário com `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/smoke.gd`. O teste também altera as pinturas e medalhas. Verifique o código de saída, as 75 linhas PASS e ausência de erros.
+Após importar, execute `godot --headless --fixed-fps 60 --script tests/smoke.gd` com perfil de teste, pois jogar a sequência grava recordes. Em Linux use um perfil temporário com `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/smoke.gd`. O teste também altera a carreira, os imóveis, as pinturas e medalhas. Use um perfil novo e descartável. Verifique o código de saída, as 96 linhas PASS e ausência de erros.
 
-Executado no Godot 4.7.2 em Linux: importação, execução da cena, 75 verificações de spawn, câmeras, molejo, descer, deslocamento a pé, pulo, montar, dois toques simulados, deslocamento do minimapa, rodas, cinco poses, freio/pontos, curva, lombada, ragdoll, repouso, recuperação, travessia central e impacto, segunda recuperação e pausa. A Beta 05 acrescenta 15 verificações da personalização, das novas poses, das sequências e do trânsito, incluindo colisão com carro e recuperação. A Beta 04 adiciona 22 verificações de comando único, soltura e frenagem, iluminação, posições das nove medalhas, progresso, recorde de distância e desbloqueio da pintura. Seis verificações cobrem a garagem, troca de modelos, cores, gravação e retorno ao jogo. Nove verificações cobrem a distância, os controles, a tela da prova, os arcos e dados da amostra de áudio, slalom e multiplicador, pouso e recorde, reinício, passagem sem grau, queda e volta ao passeio livre. Exportação release e teste visual no Chromium com WebGL 2 por software, menu, Jogar e W + Espaço. Não medimos desempenho real em celular, não testamos APK nem todas as esquinas, poses e combinações de tela.
+Executado no Godot 4.7.2 em Linux: importação, execução da cena, 96 verificações de spawn, câmeras, molejo, descer, deslocamento a pé, pulo, montar, dois toques simulados, deslocamento do minimapa, rodas, cinco poses, freio/pontos, curva, lombada, ragdoll, repouso, recuperação, travessia central e impacto, segunda recuperação e pausa. A Beta 06 inclui 21 verificações de pagamentos, peças, saldo, imóveis, interiores e entregas. Além das 96 verificações, o teste de direção percorre Reta, Bairro e Circuito com aceleração, curvas e frenagem simuladas, com trânsito desativado. Para reproduzir em Linux use `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/routes.gd`. A Beta 05 acrescenta 15 verificações da personalização, das novas poses, das sequências e do trânsito, incluindo colisão com carro e recuperação. A Beta 04 adiciona 22 verificações de comando único, soltura e frenagem, iluminação, posições das nove medalhas, progresso, recorde de distância e desbloqueio da pintura. Seis verificações cobrem a garagem, troca de modelos, cores, gravação e retorno ao jogo. Nove verificações cobrem a distância, os controles, a tela da prova, os arcos e dados da amostra de áudio, slalom e multiplicador, pouso e recorde, reinício, passagem sem grau, queda e volta ao passeio livre. Exportação release e teste visual no Chromium com WebGL 2 por software, menu, Jogar e W + Espaço. Não medimos desempenho real em celular, não testamos APK nem todas as esquinas, poses e combinações de tela.
 
 Física assistida com corpo cinemático, suspensão visual de duas molas e altura analítica das lombadas. O colisor permanece estável durante o grau. O piloto é estilizado e as juntas simplificadas podem produzir interseções nas transições. O retorno após a reação reposiciona no último trecho seguro. Colisores conservadores podem bloquear partes livres dos lotes. O mapa é esquemático. A conversão do material pelo importador pode alterar o brilho original.

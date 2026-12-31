@@ -260,4 +260,58 @@ func run():
 	await frames(18)
 	check(g.rider.bodies.size()==10,"vehicle collision ragdoll")
 	g.restart(false)
+	var c=g.career
+	var homes=g.homes
+	var cash=c.credits
+	c.landing(31,3,600)
+	var first_pay=c.credits-cash
+	c.landing(31,3,600)
+	check(c.credits-cash-first_pay==50,"repeat landing no duplicated goals")
+	c.credits=250
+	check(c.modify(0) and c.credits==0 and c.has(0),"buy injection")
+	check(not c.modify(1) and not c.has(1) and c.credits==0,"reject overdraft")
+	await press("gas",45)
+	var tuned=g.speed
+	g.restart(false)
+	c.modify(0)
+	await press("gas",45)
+	check(tuned>g.speed+0.5 and c.credits==0,"upgrade performance and free toggle")
+	g.restart(false)
+	check(not homes.choose(2) and homes.index==0,"reject unaffordable house")
+	c.credits=2400
+	for i in range(1,5): c.modify(i)
+	check(c.installed==30 and g.frame.get_child(-1) is OmniLight3D,"workshop equipment")
+	for i in 3:
+		homes.choose(i)
+		homes.enter()
+		await frames(6)
+		check(homes.inside and g.walker.is_on_floor() and homes.room.visible,"enter "+homes.NAMES[i])
+		await press("gas",10)
+		check(g.walker.position.z<1.8,"walk inside "+homes.NAMES[i])
+		await press("mount",2)
+		check(not homes.inside and g.riding() and g.bike.position.distance_to(homes.DOORS[i])<.1 and g.clear_at(g.bike.position,g.bike_shape),"exit "+homes.NAMES[i])
+	saved.load("user://life.cfg")
+	check(saved.get_value("homes","owned",0)==7 and saved.get_value("career","installed",0)==30,"save properties and mods")
+	g.traffic.enabled=false
+	g.traffic.refresh()
+	c.start(0)
+	await press("gas",300)
+	for i in 400:
+		if g.bike.position.z+98 < g.speed*g.speed/44.0+1: break
+		await physics_frame
+	await press("brake",130)
+	check(c.deliveries==1 and c.route<0 and not c.beacon.visible,"ride first route and stop")
+	for i in [1,2]:
+		c.start(i)
+		for spot in c.ROUTES[i]:
+			g.bike.position=spot+Vector3.UP*.015
+			c.tick(.016)
+		check(c.route<0 and c.deliveries==i+1,"delivery sequence "+str(i))
+	c.start(1)
+	c.tick(45)
+	check(c.route<0 and c.deliveries==3,"delivery timeout")
+	c.start(2)
+	g.crash()
+	check(c.route<0 and not c.beacon.visible,"delivery loss")
+	g.restart(false)
 	quit(errors)

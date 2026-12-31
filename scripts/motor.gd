@@ -26,6 +26,6 @@ func update_motor(game,dt):
 	var gear = clampi(int(speed/10),0,4)
 	var rpm = .92 + speed*.114 - gear*.63
 	var gas = game.throttle
-	pitch_scale = lerpf(pitch_scale,rpm+.34*gas,1-exp(-dt*10))
+	pitch_scale = lerpf(pitch_scale,(rpm+.34*gas)*(.78 if game.career.has(3) else 1.0),1-exp(-dt*10))
 	var level = -23+gas*9 if game.riding() and game.sound else -80
 	volume_db = move_toward(volume_db,level,dt*135)

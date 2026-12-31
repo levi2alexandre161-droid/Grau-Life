@@ -30,21 +30,23 @@ func _ready():
 
 func open(next):
 	for id in fingers.keys(): release(id)
-	if page in ["Garagem","Piloto"] and next not in ["Garagem","Piloto"]:
+	if page in ["Garagem","Piloto","Oficina"] and next not in ["Garagem","Piloto","Oficina"]:
 		game.rider.visible=true
 		game.showroom()
-	if next in ["Garagem","Piloto"]:
+	if next in ["Garagem","Piloto","Oficina"]:
 		game.rider.visible=next=="Piloto"
 		angle=.31
 	if next!="": game.cancel_lift()
 	page=next
+	alert_time=0
 	get_tree().paused=page!=""
 	menu.clear()
 	queue_redraw()
 
 var angle=.31
 func _process(dt):
-	if page in ["Garagem","Piloto"]:
+	alert_time-=dt
+	if page in ["Garagem","Piloto","Oficina"]:
 		angle+=dt*.28
 		var center=game.SPAWN+Vector3(0,1.02 if page=="Piloto" else .65,-.73)
 		var direction=Vector3(cos(angle),0,sin(angle))
@@ -89,8 +91,11 @@ func _draw():
 	if page!="" and page!="Editar":
 		draw_rect(Rect2(Vector2.ZERO,size),Color("08122768"))
 		panel(Rect2(46,40,500,size.y-80),INK,26)
-		label(Vector2(90,99),"G L    /    B E T A     0 5",18,MINT)
+		label(Vector2(90,99),"G L    /    B E T A     0 6",18,MINT)
 		label(Vector2(86,175),page.to_upper(),42 if page=="Configurações" else 49)
+		if page in ["Missões","Casas","Oficina"]:
+			career_panel()
+			return
 		var entries=["Jogar","Desafio da Avenida","Garagem","Cidade","Configurações","Controles"]
 		match page:
 			"Pausa": entries=["Continuar","Cidade","Configurações","Controles","Reiniciar","Passeio livre" if game.avenue.active else "Desafio da Avenida","Menu inicial"]
@@ -126,7 +131,7 @@ func _draw():
 					draw_circle(pos,22,INK)
 					draw_circle(pos,19,Color(g.PALETTE[i]))
 					menu["Cor "+str(i)]=Rect2(pos-Vector2(29,29),Vector2(58,58))
-				entries=["Trocar moto","Pintura   "+g.COLORS[g.paint],"Piloto","Jogar","Voltar"]
+				entries=["Trocar moto","Pintura   "+g.COLORS[g.paint],"Piloto","Oficina","Jogar","Voltar"]
 			"Piloto":
 				var r=game.rider
 				for row in 2:
@@ -170,6 +175,7 @@ func _draw():
 			panel(rect,MINT if i==0 else Color("293950"),12)
 			label(rect.position+Vector2(22,35),entries[i],22,INK if i==0 else WHITE)
 		if page=="Grau Life":
+			lobby()
 			label(Vector2(90,size.y-119),"MELHOR GRAU",17,MINT)
 			label(Vector2(90,size.y-79),"%.2f s    /    %d pts"%[game.best_time,game.best_score],31)
 			label(Vector2(590,size.y-40),"Low_poly City v2  •  Riyan  /  CC BY 4.0",16)
@@ -179,7 +185,7 @@ func _draw():
 		panel(menu.Salvar,MINT)
 		label(Vector2(size.x/2,77),"Salvar",25,INK,true)
 	else:
-		map()
+		trip()
 		var x=size.x*.5
 		panel(Rect2(x-223,22,446,110),INK)
 		label(Vector2(x-202,68),"%03d"%roundi(game.speed*3.6),39)
@@ -213,6 +219,7 @@ func _draw():
 			if a=="stick": draw_circle(p+knob*r*.59,r*.38,MINT)
 			else:
 				var title=LABEL[a]
+				if game.homes.inside and a=="mount": title="Sair"
 				if not game.riding() and a in ["gas","brake"]: title="Anda" if a=="gas" else "Volta"
 				label(p+Vector2(0,7),title,roundi(19*factor),INK if a in fingers.values() else WHITE,true)
 
@@ -240,6 +247,14 @@ func map():
 			if absf(dot.x)<88 and absf(dot.y)<88: draw_circle(origin+dot,5,Color("ffcd35"))
 		panel(Rect2(20,216,192,38),INK)
 		label(Vector2(116,242),"GL   %d / 9"%game.tour.count,19,Color("ffcd35"),true)
+	if not game.avenue.active:
+		for door in game.homes.DOORS:
+			var d=door-game.focus()
+			var pt=Vector2(d.x,d.z)*1.2
+			if pt.length()<86: draw_rect(Rect2(origin+pt-Vector2(4,4),Vector2(8,8)),MINT)
+		if game.career.route>=0:
+			var target=game.career.beacon.position-game.bike.position
+			draw_arc(origin+(Vector2(target.x,target.z)*1.2).limit_length(80),9,0,TAU,22,MINT,4)
 	if game.avenue.active and game.avenue.passed<5:
 		var p=game.focus()
 		var offset=(game.avenue.COURSE[game.avenue.passed]-Vector2(p.x,p.z))*1.2
@@ -259,12 +274,16 @@ func map():
 var previous="Grau Life"
 func select(title):
 	if page in ["Grau Life","Pausa"]: previous=page
+	if page=="Garagem" and title=="Oficina": previous="Garagem"
+
 	if title.begins_with("Cor "):
 		game.garage.cycle(game,false,int(title.get_slice(" ",1)))
 	if title.begins_with("helmet ") or title.begins_with("jacket "):
 		game.settings.set_value("pilot",title.get_slice(" ",0),int(title.get_slice(" ",1)))
 		game.rider.outfit(game.settings)
+	career_action(title)
 	match title.split("  ")[0]:
+		"Missões","Casas","Oficina": open(title)
 		"Piloto": open("Piloto")
 		"Trânsito":
 			game.traffic.enabled=!game.traffic.enabled
@@ -285,7 +304,10 @@ func select(title):
 			game.restart(false)
 			game.showroom()
 			open("Grau Life")
-		"Jogar","Continuar": open("")
+		"Jogar":
+			open("")
+			game.homes.leave()
+		"Continuar": open("")
 		"Reiniciar": game.restart(game.avenue.active)
 		"Desafio da Avenida": open("Avenida")
 		"Largar","Tentar de novo": game.restart(true)
@@ -294,7 +316,9 @@ func select(title):
 			game.sound=!game.sound
 			game.settings.set_value("ui","sound",game.sound)
 		"Controles","Configurações": open(title)
-		"Voltar": open(previous)
+		"Voltar":
+			open(previous)
+			if page=="Garagem": previous="Grau Life"
 		"Toque": touch=!touch
 		"Direção": stick=!stick
 		"Tamanho": factor=.8 if factor>=1.19 else factor+.1
@@ -323,6 +347,7 @@ func release(id):
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode==KEY_H and page=="": select("Bancada" if game.homes.inside else "Porta")
 		if e.is_action_pressed("lift"): game.request_lift()
 		if e.keycode==KEY_ENTER and page in ["Avenida","Resultado","Queda"]: select("Largar")
 		elif e.keycode==KEY_ESCAPE and page in ["Resultado","Queda"]: select("Passeio livre")
@@ -367,3 +392,121 @@ func _input(e):
 			var a="left" if s<0 else "right"
 			if knob.x*s>.09: Input.action_press(a,absf(knob.x))
 			else: Input.action_release(a)
+
+var alert=""
+var alert_time=0.0
+
+func action(id,text,rect,primary=false):
+	menu[id]=rect
+	panel(rect,MINT if primary else Color("263952f5"),13)
+	label(rect.get_center()+Vector2(0,7),text,20,INK if primary else WHITE,true)
+
+func lobby():
+	var c=game.career
+	var width=size.x-628
+	var top=size.y-179
+	panel(Rect2(584,top,width,121),INK,19)
+	label(Vector2(606,top+33),"CARREIRA    /    %d GL"%c.credits,19,MINT)
+	label(Vector2(440+width,top+33),"%d entregas"%c.deliveries,18,WHITE)
+	var w=(width-56)/3
+	for i in 3:
+		var title=["Missões","Oficina","Casas"][i]
+		action(title,title,Rect2(604+i*(w+8),top+51,w,52),i==0)
+
+func career_panel():
+	var c=game.career
+	var h=game.homes
+	var x=582
+	var w=size.x-x-54
+	label(Vector2(90,223),"SALDO     %d GL"%c.credits,22,MINT)
+	if page=="Oficina":
+		for i in c.MODS.size():
+			var status="Remover" if c.has(i) else ("Instalar" if c.owned & (1<<i) else "%d GL"%c.COST[i])
+			var y=248+66*i
+			action("mod%d"%i,c.MODS[i]+"   /   "+status,Rect2(88,y,414,39),c.has(i))
+			label(Vector2(94,y+58),c.DESC[i],15)
+		action("Voltar","Voltar",Rect2(88,592,410,52))
+	else:
+		panel(Rect2(x,164,w,435),INK,22)
+		if page=="Missões":
+			label(Vector2(90,278),"BÔNUS ÚNICOS",18)
+			for i in c.TASKS.size():
+				var done=c.tasks & (1<<i)
+				label(Vector2(90,325+i*52),c.TASKS[i],19,MINT if done else WHITE)
+				label(Vector2(410,325+i*52),"OK" if done else "+%d"%c.PAY[i],18,MINT)
+			label(Vector2(x+30,219),"ENTREGAS    /    %d concluídas"%c.deliveries,25,MINT)
+			label(Vector2(x+30,260),"Passe pelos aros e pare dentro do último.",20)
+			for i in 3:
+				action("job%d"%i,["Reta","Bairro","Circuito"][i]+"     /     %d s     +%d GL"%[c.LIMIT[i],c.REWARD[i]],Rect2(x+30,288+82*i,w-60,62),i==0)
+			label(Vector2(x+30,565),"Queda ou tempo esgotado encerra a corrida.",18)
+		else:
+			label(Vector2(90,272),"ENDEREÇO    /    "+h.NAMES[h.index],19)
+			for i in 3:
+				var status="Selecionar" if h.owns(i) else "Comprar %d GL"%h.COST[i]
+				if i==h.index: status="Ativa"
+				action("home%d"%i,h.NAMES[i]+"   /   "+status,Rect2(88,302+i*72,414,55),i==h.index)
+			var center=Vector2(x+w/2,360)
+			for road in [-66,0,66]:
+				draw_rect(Rect2(center+Vector2(road*1.25-6,-165),Vector2(12,330)),Color("50627c"))
+				draw_rect(Rect2(center+Vector2(-165,road*1.25-6),Vector2(330,12)),Color("50627c"))
+			for i in 3:
+				var p=h.DOORS[i]
+				var point=center+Vector2(p.x,p.z)*1.25
+				draw_circle(point,10,Color(h.ACCENT[i]))
+				label(point+Vector2(18,6),h.NAMES[i],17)
+			action("Entrar","Entrar em casa",Rect2(x+32,532,w-64,48),true)
+		action("Voltar","Voltar",Rect2(88,587,414,52))
+	if alert_time>0: label(Vector2(94,575),alert,18,ORANGE)
+
+func career_action(id):
+	if id.begins_with("job"):
+		game.career.start(int(id.right(1)))
+	elif id.begins_with("home"):
+		if not game.homes.choose(int(id.right(1))): insufficient()
+	elif id.begins_with("mod"):
+		if not game.career.modify(int(id.right(1))): insufficient()
+	elif id=="Entrar": game.homes.enter()
+	elif id=="Porta":
+		var i=game.homes.nearby()
+		if i>=0 and game.homes.owns(i):
+			game.homes.choose(i)
+			game.homes.enter()
+		elif i>=0:
+			previous="Pausa"
+			open("Casas")
+	elif id=="Bancada":
+		game.first=false
+		game.restart(false)
+		game.showroom()
+		previous="Grau Life"
+		open("Garagem")
+
+func insufficient():
+	alert="Saldo insuficiente"
+	alert_time=2
+
+func trip():
+	var c=game.career
+	var h=game.homes
+	var x=size.x/2
+	menu.erase("Porta")
+	menu.erase("Bancada")
+	if h.inside:
+		panel(Rect2(20,20,205,96),INK)
+		label(Vector2(39,55),h.NAMES[h.index],21,MINT)
+		label(Vector2(39,87),"F  •  Sair de moto",17)
+		action("Bancada","Garagem [H]",Rect2(x-88,155,176,53),true)
+		return
+	map()
+	if game.avenue.active: return
+	panel(Rect2(22,263,189,35),INK)
+	label(Vector2(116,287),"%d GL"%c.credits,18,MINT,true)
+	if c.route>=0:
+		panel(Rect2(x-196,205,392,50),INK)
+		label(Vector2(x,238),c.hint(),22,MINT,true)
+	elif c.duration>0:
+		panel(Rect2(x-164,205,328,47),INK)
+		label(Vector2(x,236),c.notice,21,MINT,true)
+	elif h.nearby()>=0:
+		var i=h.nearby()
+		action("Porta",("Entrar" if h.owns(i) else "Casas")+"   [H]",Rect2(x-104,210,208,50),true)
