@@ -94,9 +94,18 @@ func wheelie(g,dt,lift,trim,brake):
 		var balance=49.3+2.3*g.load_shift+1.2*g.rider.stand
 		var assist=clampf((balance-g.pitch)*17-g.omega*6.7,-780,820)
 		angular=assist+.23*moment+trim*485+kick*160+surge*310-rear*395-absf(roll)*45
+		# Blend after launch so the first pull remains predictable.
+		var mix=smoothstep(30,48,g.pitch)
+		if g.balance.active==0:
+			var guided=(54-g.pitch)*24-g.omega*9+trim*360-rear*430+kick*80
+			angular=lerpf(angular,guided,mix)
+		elif g.balance.active==2:
+			var pro=(48-g.pitch)*9-g.omega*5+.26*moment+trim*480+kick*150+surge*260-rear*420-absf(roll)*60
+			angular=lerpf(angular,pro,mix)
 	else:
 		# Engine braking brings the front down. Damping softens ground contact.
 		angular=-218-320*rear-390*pressure+minf(0,moment)*.35-g.omega*(2.5+1.8*exp(-g.pitch/12))
+		if g.balance.active==0 and g.omega<0: angular-=g.omega*2.6
 		if g.speed<3: angular-=190
 	g.omega=clampf(g.omega+angular*dt,-165,145)
 	g.pitch+=g.omega*dt

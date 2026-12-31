@@ -174,7 +174,7 @@ func _draw():
 	if page!="" and page!="Editar":
 		draw_rect(Rect2(Vector2.ZERO,size),Color("08122768"))
 		panel(Rect2(46,40,500,size.y-80),INK,26)
-		label(Vector2(90,99),"G L    /    B E T A     1 3 . 1",18,MINT)
+		label(Vector2(90,99),"G L    /    B E T A     1 4",18,MINT)
 		label(Vector2(86,175),page.to_upper(),42 if page=="Configurações" else 49)
 		if page in ["Escola","Boletim"]:
 			school_panel()
@@ -200,6 +200,8 @@ func _draw():
 			return
 		if page in ["Configurações","Pausa"]:
 			action("Ajustar visão","Primeira pessoa",Rect2(585,105 if page=="Configurações" else 193,300,56),true)
+		if page=="Pausa":
+			balance_panel()
 		if page=="Configurações":
 			panel(Rect2(580,185,530,178),INK)
 			action("Qualidade","Imagem   /   "+["Nítida","Equilibrada","Leve"][quality],Rect2(610,215,470,56),true)
@@ -368,7 +370,7 @@ func _draw():
 		if game.sparks.emitting: line="Raspão!  +195/s"
 		elif game.pitch>67: line="Baixe a frente!"
 		elif game.combo.size()>=5: line="Pouse para +%d!"%game.combo_bonus()
-		elif game.balanced(): line="No ponto!"
+		elif game.timer>0: line=game.balance.hint(game)
 		if game.avenue.active: line=game.avenue.hint(game.bike.position)
 		if game.school.active: line=""
 		menu.erase("Rever")
@@ -376,6 +378,11 @@ func _draw():
 			line=game.stunt_note
 			if game.riding() and game.timer==0 and not game.replay.clip.is_empty() and not game.avenue.active and not game.school.active:
 				action("Rever","Rever   [V]",Rect2(x+169,146,138,50))
+		if game.balance.result_time>0 and game.note_time>0 and game.riding():
+			line=""
+			panel(Rect2(x-169,142,332,65),INK)
+			label(Vector2(x-3,167),game.balance.last,18,WHITE,true)
+			label(Vector2(x-3,193),game.balance.detail,17,MINT,true)
 		if not game.riding(): line=""
 		if game.near_bike(): line="F  •  Montar"
 		if game.city.workshop.near_gate(game):
@@ -523,6 +530,10 @@ func map():
 
 var previous="Grau Life"
 func select(title):
+	if title.begins_with("assist_"):
+		game.balance.choose(game.settings,int(title.right(1)))
+		game.save_stats()
+		return
 	if title.begins_with("pose_"):
 		if game.choose_pose(int(title.right(1))): pose_menu=false
 		else:
@@ -972,3 +983,20 @@ func school_panel():
 		if t.has_clip: report.append("Pouso     "+("Suave" if t.impact<.45 else ("Moderado" if t.impact<.72 else "Forte")))
 		for i in report.size(): label(Vector2(612,289+i*45),report[i],21)
 		label(Vector2(612,554),t.TIPS[t.lesson],19,MINT)
+
+func balance_panel():
+	var b=game.balance
+	panel(Rect2(585,272,530,287),INK,20)
+	label(Vector2(612,315),"EQUILÍBRIO DO GRAU",23,MINT)
+	for i in 3:
+		action("assist_"+str(i),b.NAMES[i],Rect2(611+i*162,336,152,55),i==b.selected)
+	label(Vector2(612,428),b.HELP[b.selected],20)
+	label(Vector2(612,469),"Melhor sequência na faixa verde    %.2f s"%b.records[b.selected],19,MINT)
+	var info="Vale a partir do próximo grau."
+	if b.mode(game)!=b.selected: info="Treinos, provas e salas usam Rua."
+	label(Vector2(612,506),info,18)
+	label(Vector2(612,535),"Recordes no passeio livre, com pouso.",17)
+	if b.last!="":
+		panel(Rect2(585,573,530,91),INK)
+		label(Vector2(612,609),b.last,20)
+		label(Vector2(612,641),b.detail,19,MINT)

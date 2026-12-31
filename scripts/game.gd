@@ -23,6 +23,7 @@ var state=State.RIDE
 var elapsed=0.0
 const Ride=preload("res://scripts/dynamics.gd")
 var ride=Ride.new()
+var balance=preload("res://scripts/balance.gd").new()
 var speed=0.0
 var steer=0.0
 var pitch=0.0
@@ -109,6 +110,7 @@ func restart(challenge):
 
 func _ready():
 	settings.load("user://life.cfg")
+	balance.load_profile(settings)
 	best_combo=settings.get_value("stats","combo",0)
 	best_score=settings.get_value("stats","score",0)
 	best_time=settings.get_value("stats","time",0.0)
@@ -213,7 +215,8 @@ func finish(landed=true):
 			if landed and combo.size()>1: stunt_note="%d poses   +%d pts"%[combo.size(),int(points)]
 			if not landed: stunt_note="Interrompido   +%d pts"%int(points)
 			note_time=2.5
-			save_stats()
+		balance.finish(self,landed)
+		if not school.active: save_stats()
 	combo.clear()
 	pose_time=0
 	timer=0
@@ -237,6 +240,7 @@ func crash():
 	omega=0
 
 func recover():
+	balance.result_time=0
 	fallen=false
 	helmet_time=0
 	rider.gesture=0
@@ -299,6 +303,7 @@ func _physics_process(dt):
 		return
 	elapsed+=dt
 	note_time-=dt
+	balance.result_time=maxf(0,balance.result_time-dt)
 	city.workshop.tick(self,dt)
 	if homes.inside:
 		if Input.is_action_just_pressed("cam"): first=!first
@@ -427,6 +432,7 @@ func drive(dt):
 	if speed>2 and pitch==0 and absf(steer)<.15 and not hit and clear_at(bike.position-bike.basis.z*3,bike_shape):
 		safe=bike.position
 		safe_yaw=bike.rotation.y
+	if pitch==0 and timer==0: balance.active=balance.mode(self)
 	ride.wheelie(self,dt,held and speed>3,clampf(Input.get_axis("front","back")+hud.trim,-1,1),brake)
 	if pitch>=fall_angle or (pitch>67 and absf(steer)>.94 and speed>25):
 		crash()
@@ -436,6 +442,8 @@ func drive(dt):
 		if timer==0:
 			points=0
 			note_time=0
+		balance.result_time=0
+		balance.sample(self,dt)
 		timer+=dt
 		distance+=dt*speed
 		streak=maxf(0,streak+dt*(1 if balanced() else -1.6))

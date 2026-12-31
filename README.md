@@ -1,6 +1,18 @@
-# Grau Life • Beta 13.1
+# Grau Life • Beta 14
 
 Simulador urbano em terceira e primeira pessoa, em GDScript para Godot **4.7.2 Standard**. A raiz do repositório já é a pasta do projeto. Importe `project.godot` no gerenciador, espere a importação e use F5. Escolha **Jogar** ou Enter. O modo individual dispensa plugins, login e serviços externos.
+
+## Beta 14 • Equilíbrio
+
+Em **Jogar → Pausa → Equilíbrio do grau**, escolha uma assistência para o passeio livre. O perfil fica gravado no dispositivo e só muda a física no próximo grau.
+
+- **Escola** aproxima a moto de 54° e amortece a descida.
+- **Rua** mantém o comportamento da Beta 13.1 e é o padrão.
+- **Pro** reduz a correção a partir de 30°. Para baixar um pouco, arraste o dedo para baixo no botão Grau ou use E. Para puxar, arraste para cima ou use Q. Soltar Grau continua cortando a aceleração automática imediatamente.
+
+O cronômetro de equilíbrio conta o tempo contínuo entre 49° e 59° com velocidade angular abaixo de 24°/s. Ao sair da faixa, a contagem recomeça. Depois do pouso, veja o maior intervalo, o pico de inclinação, a distância, os pontos e a classificação do impacto. A pausa exibe o último resultado da sessão. Uma estrela indica novo recorde local por perfil, a partir de meio segundo e somente com pouso. Escola de grau, Desafio da Avenida e salas utilizam Rua e não registram esses recordes.
+
+Teste dos perfis com dados descartáveis em Linux via `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/balance.gd`.
 
 ## Beta 13 • Pátio Sul
 
