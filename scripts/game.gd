@@ -82,6 +82,7 @@ var replay=preload("res://scripts/replay.gd").new()
 var group=preload("res://scripts/group.gd").new()
 var sparks=CPUParticles3D.new()
 var motor=preload("res://scripts/motor.gd").new()
+var school=preload("res://scripts/school.gd").new()
 var avenue=preload("res://scripts/avenue.gd").new()
 var streak=0.0
 var multiplier=1.0
@@ -98,6 +99,7 @@ func restart(challenge):
 	avenue.stop()
 	if rider.bodies.size(): rider.release()
 	finish(false)
+	school.stop()
 	points=0
 	note_time=0
 	safe=SPAWN
@@ -118,6 +120,7 @@ func _ready():
 	add_child(homes)
 	homes.setup(self)
 	add_child(avenue)
+	add_child(school)
 	add_child(tour)
 	tour.setup(self)
 	city.setup_lighting(self)
@@ -186,21 +189,24 @@ func save_stats():
 func finish(landed=true):
 	if timer>0:
 		replay.finish(self,landed)
-		best_time=maxf(best_time,timer)
-		if landed:
-			tour.record(int(distance))
-			if not avenue.active and group.room!="": group.best=maxf(group.best,timer)
-			points+=combo_bonus()
-			career.landing(distance,combo.size(),points)
-			best_combo=maxi(best_combo,combo.size())
-			settings.set_value("stats","combo",best_combo)
-		else: points*=.5
-		best_score=maxi(best_score,int(points))
-		stunt_note="%d m   +%d pts"%[int(distance),int(points)]
-		if landed and combo.size()>1: stunt_note="%d poses   +%d pts"%[combo.size(),int(points)]
-		if not landed: stunt_note="Interrompido   +%d pts"%int(points)
-		note_time=2.5
-		save_stats()
+		if school.active:
+			school.finish(landed)
+		else:
+			best_time=maxf(best_time,timer)
+			if landed:
+				tour.record(int(distance))
+				if not avenue.active and group.room!="": group.best=maxf(group.best,timer)
+				points+=combo_bonus()
+				career.landing(distance,combo.size(),points)
+				best_combo=maxi(best_combo,combo.size())
+				settings.set_value("stats","combo",best_combo)
+			else: points*=.5
+			best_score=maxi(best_score,int(points))
+			stunt_note="%d m   +%d pts"%[int(distance),int(points)]
+			if landed and combo.size()>1: stunt_note="%d poses   +%d pts"%[combo.size(),int(points)]
+			if not landed: stunt_note="Interrompido   +%d pts"%int(points)
+			note_time=2.5
+			save_stats()
 	combo.clear()
 	pose_time=0
 	timer=0
@@ -284,9 +290,17 @@ func _physics_process(dt):
 		walk(dt)
 		update_camera(dt)
 		return
-	career.tick(dt)
-	traffic.tick(dt)
-	tour.tick(dt)
+	if school.active:
+		if Input.is_action_just_pressed("reset"):
+			school.start(school.lesson)
+			return
+		if school.delay>=0:
+			school.tick(dt)
+			if hud.page!="": return
+	else:
+		career.tick(dt)
+		traffic.tick(dt)
+		tour.tick(dt)
 	if not Input.is_action_pressed("lift"): lift_locked=false
 	if avenue.active and state==State.PAIN and elapsed>.7:
 		avenue.complete(self,false)
@@ -303,6 +317,11 @@ func _physics_process(dt):
 	match state:
 		State.RIDE,State.WHEELIE,State.TRICK:
 			drive(dt)
+			if school.active and school.delay<0:
+				if riding(): school.tick(dt)
+				else:
+					school.verdict="Queda"
+					school.delay=.85
 			if avenue.active and riding(): avenue.tick(self)
 		State.OFF,State.ON:
 			var t=smoothstep(0,.84,elapsed)
@@ -337,7 +356,14 @@ func _physics_process(dt):
 	update_camera(dt)
 
 func drive(dt):
-	if Input.is_action_just_pressed("mount") and not avenue.active:
+	if school.active and school.delay>=0:
+		speed=move_toward(speed,0,dt*14)
+		bike.position-=bike.basis.z*speed*dt
+		ride.suspension(self,dt)
+		place_rider(dt,0)
+		replay.capture(self)
+		return
+	if Input.is_action_just_pressed("mount") and not avenue.active and not school.active:
 		dismount()
 		if not riding(): return
 	var brake=Input.get_action_strength("brake")

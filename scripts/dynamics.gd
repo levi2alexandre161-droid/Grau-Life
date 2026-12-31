@@ -30,7 +30,7 @@ func advance(g,dt,gas,brake):
 	pressure=move_toward(pressure,brake,dt*(10 if brake else 15))
 	var torque=transmission(g,dt,ratio)
 	var drive=g.garage.ACCEL[g.garage.model]*(1.15 if g.career.has(0) else 1)
-	if g.career.boost>0 and not g.avenue.active: drive*=1.09
+	if g.career.boost>0 and not g.avenue.active and not g.school.active: drive*=1.09
 	var brakes=17.0*(1.22 if g.career.has(1) else 1)
 	var traction=1-.16*absf(roll)-.08*sin(deg_to_rad(g.pitch))
 	var drag=.82+3.35*ratio*ratio+.65*(1-power)*minf(1,g.speed/4)
@@ -42,7 +42,7 @@ func advance(g,dt,gas,brake):
 	var accel=force-drag-decel-rear*8.5
 	if g.speed<=0: accel=maxf(0,accel)
 	g.load_shift=lerpf(g.load_shift,clampf(accel/16,-1,1),1-exp(-dt*10))
-	g.speed=clampf(g.speed+dt*accel,0,19.0 if g.avenue.active else g.max_speed)
+	g.speed=clampf(g.speed+dt*accel,0,19.0 if g.avenue.active else (22.0 if g.school.active else g.max_speed))
 	reverse=move_toward(reverse,1.45 if brake_started_still and not g.lift_locked and not Input.is_action_pressed("gas") and not g.avenue.active else 0,dt*7)
 	if gas>0: reverse=0
 

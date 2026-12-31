@@ -66,11 +66,11 @@ func _process(dt):
 		disconnect_room()
 		return
 	if socket.get_ready_state()!=WebSocketPeer.STATE_OPEN: return
-	visible=game.hud.page=="" and not game.homes.inside and not game.avenue.active
+	visible=game.hud.page=="" and not game.homes.inside and not game.avenue.active and not game.school.active
 	delay-=dt
 	if delay<=0:
 		delay=.1
-		var p=game.bike.position
+		var p=game.SPAWN if game.school.active else game.bike.position
 		socket.send_text(JSON.stringify([p.x,p.z,game.bike.rotation.y,clampf(game.pitch,0,79),game.style,game.garage.model,game.garage.paint,best,int(visible and game.riding()),game.rider.helmet,game.rider.jacket,game.rider.pants,game.rider.shoes,game.garage.rims]))
 	while socket.get_available_packet_count():
 		var packet=JSON.parse_string(socket.get_packet().get_string_from_utf8())

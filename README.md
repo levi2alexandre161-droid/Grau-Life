@@ -1,6 +1,23 @@
-# Grau Life • Beta 10
+# Grau Life • Beta 11
 
 Simulador urbano em terceira e primeira pessoa, em GDScript para Godot **4.7.2 Standard**. A raiz do repositório já é a pasta do projeto. Importe `project.godot` no gerenciador, espere a importação e use F5. Escolha **Jogar** ou Enter. O modo individual dispensa plugins, login e serviços externos.
+
+## Beta 11 • Escola de grau
+
+Versão privada de testes. Abra **Escola de grau** no menu inicial. A pista de 200 m é separada da cidade e usa a moto e as peças da sua garagem. O limite de treino é 79,2 km/h. Não há trânsito nem consumo do aditivo. Os exercícios não pagam GL e não alteram os recordes da carreira ou das salas. O cronômetro da sala continua correndo se você estiver conectado.
+
+| Aula | Objetivo | Como praticar |
+|---|---|---|
+| Primeiro grau | Levantar pelo menos 35° e pousar | Toque em Grau ou dê um toque em Espaço. |
+| Equilíbrio | Manter 2 segundos contínuos de equilíbrio e pousar | Segure Grau. Mantenha a inclinação entre 49° e 59° com velocidade angular inferior a 24°/s. |
+| Duas poses | Confirmar duas poses no mesmo grau e pousar | Estabilize sentado e depois toque em Pose ou aperte T. Cada pose precisa de 0,3 s entre 32° e 70°, a partir de 28,8 km/h. |
+| Pouso de precisão | Tocar o chão entre as marcas de 60 e 90 m com impacto abaixo de 72% | Comece na largada e solte Grau na faixa laranja de 45 m. A zona verde marca o alvo. |
+
+O boletim mostra a maior inclinação, o maior intervalo contínuo no ponto, poses, avanço longitudinal e intensidade do pouso. Use **R** para repetir, **Rever tentativa** para analisar um grau pousado com pelo menos 0,4 s ou **Todas as aulas** para escolher outro exercício. Cada objetivo concluído recebe uma marca no menu e fica salvo localmente junto do melhor tempo contínuo. Para sair, use **Pausa → Passeio livre** ou **Menu inicial**.
+
+Em **Configurações → Diagnóstico**, ligue o painel para ver os FPS médios e o maior intervalo entre quadros na última janela de aproximadamente um segundo. Também aparecem os comandos de motor, freios e embreagem. O contador em Configurações acumula quadros acima de 50 ms durante a sessão enquanto o painel está ligado. Essas medidas ficam no dispositivo. O contador não inclui o tempo em menus. A preferência de exibição fica salva.
+
+Para testar com perfil descartável, execute `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/school.gd`. A suíte cobre as quatro aulas com comandos simulados, boletim, replay, persistência, economia, queda, tentativa curta, limite lateral, retorno à cidade e diagnóstico. O desempenho em aparelho físico precisa ser medido separadamente.
 
 ## Beta 10 • Replay do grau
 

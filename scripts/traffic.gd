@@ -92,7 +92,7 @@ func near_player(p,radius):
 
 func refresh():
 	for car in cars:
-		var active=enabled and not game.avenue.active
+		var active=enabled and not game.avenue.active and not game.school.active
 		if active and not car.visible and near_player(car.position,5): active=false
 		car.visible=active
 		car.collision_layer=1 if active else 0

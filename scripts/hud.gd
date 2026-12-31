@@ -1,6 +1,14 @@
 extends Control
 var game
 var quality=0
+var diagnostics=false
+var last_frame=0
+var frame_count=0
+var frame_total=0.0
+var slowest=0.0
+var fps=0.0
+var worst_ms=0.0
+var spikes=0
 var scrub=-2
 var page="Grau Life"
 var touch=DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
@@ -28,6 +36,7 @@ func _ready():
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var cfg=game.settings
+	diagnostics=cfg.get_value("ui","diagnostics",false)
 	stick=cfg.get_value("ui","stick",true)
 	custom=cfg.get_value("ui","buttons",{})
 	factor=cfg.get_value("ui","size",1.0)
@@ -65,6 +74,22 @@ func open(next):
 var reveal=1.0
 var angle=.31
 func _process(dt):
+	if diagnostics and page=="":
+		var now=Time.get_ticks_usec()
+		if last_frame>0:
+			var ms=(now-last_frame)/1000.0
+			frame_total+=ms
+			frame_count+=1
+			slowest=maxf(slowest,ms)
+			if ms>50: spikes+=1
+			if frame_total>=1000:
+				fps=1000*frame_count/frame_total
+				worst_ms=slowest
+				frame_total=0
+				frame_count=0
+				slowest=0
+		last_frame=now
+	else: last_frame=0
 	alert_time-=dt
 	if page=="Replay": game.replay.update(game,dt)
 	reveal=minf(1,reveal+dt*4.2)
@@ -105,7 +130,7 @@ func layout():
 		positions.right=Vector2(201,h-155)
 	for a in positions:
 		if page!="Editar":
-			if a=="mount" and (game.avenue.active or (game.riding() and game.speed>.4)): continue
+			if a=="mount" and (game.school.active or game.avenue.active or (game.riding() and game.speed>.4)): continue
 			if a in ["back","front","trick"] and game.pitch<3 and a not in fingers.values(): continue
 			if game.riding() and a in ["jump","sprint"]: continue
 			if not game.riding() and a in ["trick","lift","bounce","front","back","rear","clutch"]: continue
@@ -123,17 +148,27 @@ func _draw():
 	if page!="" and page!="Editar":
 		draw_rect(Rect2(Vector2.ZERO,size),Color("08122768"))
 		panel(Rect2(46,40,500,size.y-80),INK,26)
-		label(Vector2(90,99),"G L    /    B E T A     1 0",18,MINT)
+		label(Vector2(90,99),"G L    /    B E T A     1 1",18,MINT)
 		label(Vector2(86,175),page.to_upper(),42 if page=="Configurações" else 49)
+		if page in ["Escola","Boletim"]:
+			school_panel()
+			return
 		if page in ["Missões","Casas","Oficina"]:
 			career_panel()
 			return
+		if page=="Grau Life":
+			action("Escola","Escola de grau",Rect2(864,52,285,54),true)
 		if page in ["Pausa","Grau Life"] and not game.replay.clip.is_empty():
 			action("Replay","Rever último grau",Rect2(585,119,270,54),true)
 		if page=="Configurações":
 			panel(Rect2(580,185,530,178),INK)
 			action("Qualidade","Imagem   /   "+["Nítida","Equilibrada","Leve"][quality],Rect2(610,215,470,56),true)
 			label(Vector2(610,317),["Resolução 3D completa","82% de resolução 3D","66% de resolução 3D, sem sombras"][quality],20)
+			panel(Rect2(580,380,530,206),INK)
+			action("Diagnóstico","Diagnóstico   /   "+("Ligado" if diagnostics else "Desligado"),Rect2(610,403,470,52),diagnostics)
+			label(Vector2(610,490),"FPS e quadro mais lento do último intervalo.",19)
+			label(Vector2(610,522),"Quadros acima de 50 ms nesta sessão     %d"%spikes,18,MINT)
+			label(Vector2(610,555),"Medição local durante o jogo.",18)
 		var entries=["Jogar","Desafio da Avenida","Garagem","Cidade","Configurações","Controles"]
 		match page:
 			"Grupos":
@@ -216,6 +251,7 @@ func _draw():
 				for line in ["W / S    Acelera e freia • anda a pé","A / D    Direção     C    Câmera","Espaço    Grau    Q / E    Puxa / baixa","M + T   Cadeira / Surfe   •   S + M   RL","F    Monta / desce parado","Shift    Corre     J    Pula a pé","R    Recupera     Esc    Pausa","Espaço acelera e dá grau sozinho.","X   Embreagem    Z   Freio traseiro"]:
 					label(Vector2(90,225+i*36),line,20)
 					i+=1
+		if page=="Pausa" and game.school.active: entries=["Continuar","Repetir aula","Escola","Configurações","Controles","Passeio livre","Menu inicial"]
 		if not OS.has_feature("web") and page in ["Grau Life","Pausa"]:
 			entries.append("Tela cheia" if get_window().mode==Window.MODE_WINDOWED else "Sair da tela cheia")
 		for i in entries.size():
@@ -244,10 +280,16 @@ func _draw():
 		label(Vector2(size.x/2,77),"Salvar",25,INK,true)
 	else:
 		draw_motion()
-		if game.group.room!="" and game.group.remaining>0:
+		if diagnostics:
+			var x0=size.x-270
+			panel(Rect2(x0,231,251,91),INK,12)
+			label(Vector2(x0+13,257),"%.0f FPS    /    %.0f ms máx."%[fps,worst_ms] if fps>0 else "Medindo quadros…",19,MINT)
+			label(Vector2(x0+13,284),"Motor %d%%    Freio %d%%"%[game.ride.power*100,game.ride.pressure*100],17)
+			label(Vector2(x0+13,308),"Traseiro %d%%    Emb. %d%%"%[game.ride.rear*100,game.ride.clutch*100],17)
+		if not game.school.active and game.group.room!="" and game.group.remaining>0:
 			panel(Rect2(18,349,240,36),INK)
 			label(Vector2(138,374),game.group.winner if game.group.remaining>82 and game.group.winner!="" else "Rodada %ds  •  %.1fs"%[game.group.remaining,game.group.round_scores.get(str(game.group.number),0)],17,WHITE,true)
-		if game.group.info!="":
+		if not game.school.active and game.group.info!="":
 			panel(Rect2(18,307,240,36),INK)
 			label(Vector2(138,332),game.group.info,17,MINT,true)
 		trip()
@@ -279,10 +321,11 @@ func _draw():
 		elif game.combo.size()>=5: line="Pouse para +%d!"%game.combo_bonus()
 		elif game.balanced(): line="No ponto!"
 		if game.avenue.active: line=game.avenue.hint(game.bike.position)
+		if game.school.active: line=""
 		menu.erase("Rever")
 		if game.note_time>0:
 			line=game.stunt_note
-			if game.riding() and game.timer==0 and not game.replay.clip.is_empty() and not game.avenue.active:
+			if game.riding() and game.timer==0 and not game.replay.clip.is_empty() and not game.avenue.active and not game.school.active:
 				action("Rever","Rever   [V]",Rect2(x+169,146,138,50))
 		if game.state==game.State.PAIN and game.elapsed>.62: line="R  •  Levantar"
 		if line:
@@ -412,7 +455,8 @@ func map():
 
 var previous="Grau Life"
 func select(title):
-	if page in ["Grau Life","Pausa"]: previous=page
+	if page in ["Grau Life","Pausa","Boletim"]: previous=page
+	if title.begins_with("Aula "): game.school.start(int(title.right(1)))
 	if page=="Garagem" and title=="Oficina": previous="Garagem"
 
 	if title.begins_with("Cor "):
@@ -422,6 +466,9 @@ func select(title):
 		game.rider.outfit(game.settings)
 	career_action(title)
 	match title.split("  ")[0]:
+		"Escola": open("Escola")
+		"Repetir aula": game.school.start(game.school.lesson)
+		"Próxima aula": game.school.start((game.school.lesson+1)%4)
 		"Missões","Casas","Oficina": open(title)
 		"Piloto": open("Piloto")
 		"Trânsito":
@@ -479,6 +526,15 @@ func select(title):
 		"Tamanho": factor=.8 if factor>=1.19 else factor+.1
 		"Sombras":
 			if quality!=2: game.city.sun.shadow_enabled=!game.city.sun.shadow_enabled
+		"Diagnóstico":
+			diagnostics=!diagnostics
+			game.settings.set_value("ui","diagnostics",diagnostics)
+			frame_count=0
+			frame_total=0
+			slowest=0
+			fps=0
+			worst_ms=0
+			last_frame=0
 		"Qualidade":
 			quality=(quality+1)%3
 			game.settings.set_value("ui","quality",quality)
@@ -528,10 +584,16 @@ func _notification(what):
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
-		if e.is_action_pressed("replay") and page=="" and game.riding() and game.timer==0 and not game.replay.clip.is_empty():
+		if e.is_action_pressed("replay") and page=="" and not game.school.active and game.riding() and game.timer==0 and not game.replay.clip.is_empty():
 			select("Rever")
 			return
-		if e.keycode==KEY_H and page=="": select("Bancada" if game.homes.inside else ("Loja" if game.city.nearby_shop()>=0 else "Porta"))
+		if page=="Boletim" and e.keycode in [KEY_ENTER,KEY_R]:
+			select("Repetir aula")
+			return
+		if page=="Boletim" and e.keycode==KEY_ESCAPE:
+			select("Escola")
+			return
+		if e.keycode==KEY_H and page=="" and not game.school.active: select("Bancada" if game.homes.inside else ("Loja" if game.city.nearby_shop()>=0 else "Porta"))
 		if e.is_action_pressed("lift"): game.request_lift()
 		if e.keycode==KEY_ENTER and page in ["Avenida","Resultado","Queda"]: select("Largar")
 		elif e.keycode==KEY_ESCAPE and page in ["Resultado","Queda"]: select("Passeio livre")
@@ -710,6 +772,15 @@ func trip():
 	menu.erase("Loja")
 	menu.erase("Encontro")
 	menu.erase("Bancada")
+	if game.school.active:
+		var t=game.school
+		panel(Rect2(20,22,255,126),INK)
+		label(Vector2(36,54),"TREINO   /   0%d"%[t.lesson+1],18,MINT)
+		label(Vector2(36,91),t.TITLES[t.lesson],21)
+		label(Vector2(36,128),t.metrics(),22,ORANGE)
+		panel(Rect2(x-280,146,560,54),INK)
+		label(Vector2(x,181),t.hint(),20,MINT,true)
+		return
 	if h.inside:
 		panel(Rect2(20,20,205,96),INK)
 		label(Vector2(39,55),h.NAMES[h.index],21,MINT)
@@ -759,3 +830,30 @@ func replay_panel():
 	var width=(size.x-236)/4
 	for i in 4:
 		action(["Rodar","Ritmo","Ângulo","Fechar"][i],names[i],Rect2(100+i*(width+12),size.y-100,width,56),i==0)
+
+func school_panel():
+	var t=game.school
+	var w=size.x-640
+	panel(Rect2(582,182,w,414),INK,20)
+	if page=="Escola":
+		label(Vector2(90,228),"PISTA FECHADA   /   200 m",20,MINT)
+		for i in 4:
+			var done=bool(t.cleared & (1<<i))
+			action("Aula "+str(i),"0%d    %s%s"%[i+1,t.TITLES[i],"   ✓" if done else ""],Rect2(88,254+i*71,414,57),not done and (t.cleared & ((1<<i)-1))==((1<<i)-1))
+			label(Vector2(612,233+i*83),"0%d    %s"%[i+1,t.TITLES[i]],20,MINT)
+			label(Vector2(612,264+i*83),t.GOALS[i],19)
+		label(Vector2(612,568),"Melhor equilíbrio contínuo    %.2f s"%t.max_time,20)
+		action("Voltar","Voltar",Rect2(88,578,414,54))
+	else:
+		label(Vector2(90,224),t.TITLES[t.lesson],24,MINT)
+		label(Vector2(90,283),t.verdict,31,WHITE if t.success else ORANGE)
+		action("Repetir aula","Repetir aula   [R]",Rect2(88,323,414,52),true)
+		if t.has_clip: action("Replay","Rever tentativa",Rect2(88,387,414,52))
+		if t.success and t.lesson<3: action("Próxima aula","Próxima aula",Rect2(88,451,414,52))
+		action("Escola","Todas as aulas",Rect2(88,515,414,52))
+		action("Menu inicial","Menu inicial",Rect2(88,579,414,52))
+		label(Vector2(612,238),"ANÁLISE DA TENTATIVA",23,MINT)
+		var report=["Maior inclinação     %.1f°"%t.peak,"Equilíbrio contínuo     %.2f s"%t.longest,"Poses confirmadas     %d"%t.poses,"Avanço na pista     %.1f m"%t.progress_m]
+		if t.has_clip: report.append("Pouso     "+("Suave" if t.impact<.45 else ("Moderado" if t.impact<.72 else "Forte")))
+		for i in report.size(): label(Vector2(612,289+i*45),report[i],21)
+		label(Vector2(612,554),t.TIPS[t.lesson],19,MINT)
