@@ -28,6 +28,14 @@ func run():
 	g=load("res://scenes/main.tscn").instantiate()
 	root.add_child(g)
 	g.hud.select("Garagem")
+	g.hud.select("Piloto")
+	check(g.rider.visible and g.hud.page=="Piloto","outfit preview")
+	g.hud.select("helmet 4")
+	g.hud.select("jacket 3")
+	var outfit=ConfigFile.new()
+	outfit.load("user://life.cfg")
+	check(g.rider.helmet==4 and outfit.get_value("pilot","jacket")==3,"saved outfit")
+	g.hud.select("Garagem")
 	check(g.hud.page=="Garagem" and not g.rider.visible and paused,"garage preview")
 	g.garage.model=0
 	g.hud.select("Trocar moto")
@@ -78,12 +86,21 @@ func run():
 	check(g.style==1 and g.rider.stand>.9,"standing")
 	await press("trick",21)
 	check(g.style==2 and g.rider.side>.9,"side")
+	await press("trick",17)
+	check(g.style==3 and g.rider.salute>.9,"one hand")
+	await press("trick",17)
+	check(g.style==4 and g.rider.wings>.9,"wings")
 	await press("trick")
 	check(g.style==0,"sit")
+	check(g.combo.size()==5 and g.combo_bonus()==1000,"five distinct poses")
+	await frames(19)
+	check(g.combo.size()==5,"no repeat bonus")
 	finger(2,"lift",false)
 	finger(1,"gas",false)
+	var pre_brake=g.speed
 	await press("brake",46)
-	check(g.speed<17 and g.best_score>0 and g.timer==0,"brake + score")
+	check(g.best_combo==5 and g.combo.is_empty() and g.best_score>=1000,"combo landing")
+	check(g.speed<pre_brake-12 and g.best_score>0 and g.timer==0,"brake + score")
 	await press("left",10)
 	check(g.bike.rotation.y>.04,"turn")
 	g.safe=g.SPAWN
@@ -124,6 +141,7 @@ func run():
 	g.hud.select("Largar")
 	g.hud.layout()
 	check("24 m" in g.avenue.hint(g.bike.position) and not g.hud.buttons.has("mount"),"positive gate distance and challenge controls")
+	check(not g.traffic.cars[0].visible and g.traffic.cars[0].collision_layer==0,"challenge road clear")
 	check(g.avenue.active and g.avenue.visible and g.motor.stream.data.size()==8820,"gates + engine sample")
 	Input.action_press("gas")
 	Input.action_press("lift")
@@ -210,4 +228,36 @@ func run():
 	check(g.garage.paint==6 and g.garage.available(g)==7,"gold unlock")
 	saved.load("user://life.cfg")
 	check(saved.get_value("tour","flags",0)==511 and saved.get_value("tour","distance",0)>0,"medal and distance saves")
+	g.restart(false)
+	var car=g.traffic.cars[0]
+	var before=car.position
+	await frames(12)
+	check(car.visible and before.distance_to(car.position)>1,"traffic moves")
+	g.hud.select("Trânsito")
+	check(car.collision_layer==0 and not car.visible,"traffic disabled")
+	g.hud.select("Trânsito")
+	check(car.collision_layer==1 and car.visible,"traffic enabled")
+	var road_clear=true
+	for i in 540:
+		var t=g.traffic.route(i)
+		g.bike.rotation.y=t.basis.get_euler().y
+		if not g.clear_at(t.origin+Vector3.UP*.015,g.bike_shape) and not g.traffic.occupied(t.origin):
+			road_clear=false
+	check(road_clear,"outer ring clearance")
+	g.traffic.travel[0]=20.0
+	car.transform=g.traffic.route(20)
+	g.bike.rotation.y=0
+	g.bike.position=car.position+Vector3(0,.015,-5)
+	before=car.position
+	await frames(15)
+	check(car.position.distance_to(before)<.01,"car yields to stopped bike")
+	g.safe=car.position+Vector3.UP*.015
+	g.recover()
+	check(g.bike.position==g.SPAWN,"occupied recovery fallback")
+	g.bike.position=car.position+Vector3(0,.015,-7)
+	g.bike.rotation.y=PI
+	g.speed=19
+	await frames(18)
+	check(g.rider.bodies.size()==10,"vehicle collision ragdoll")
+	g.restart(false)
 	quit(errors)

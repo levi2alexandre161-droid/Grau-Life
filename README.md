@@ -1,4 +1,4 @@
-# Grau Life • Beta 04
+# Grau Life • Beta 05
 
 Simulador urbano em terceira e primeira pessoa, em GDScript para Godot **4.7.2 Standard**. A raiz do repositório já é a pasta do projeto. Importe `project.godot` no gerenciador, espere a importação e use F5. Escolha **Jogar** ou Enter. Não há dependências de plugins, login ou serviços externos.
 
@@ -10,6 +10,16 @@ Abra **Garagem** no menu inicial. A câmera gira ao redor da moto. Toque em Troc
 
 As motos compartilham chassi, rodas, piloto e colisores. Os perfis são fictícios. As diferenças de direção e velocidade máxima se aplicam ao passeio livre, pois o desafio tem assistência de direção e velocidade limitada.
 
+## Piloto e sequência de manobras
+
+Em Garagem → Piloto, escolha uma das sete cores de capacete e uma das sete cores de jaqueta. A prévia gira com o piloto montado. As 49 combinações ficam disponíveis desde o início e o conjunto selecionado é salvo automaticamente.
+
+Durante o grau, use **Pose** ou **T** para alternar entre Sentado, Em pé, Lateral, Uma mão e Asa (pernas abertas). Estabilize a frente entre 32° e 70° acima de 29 km/h. Mantenha cada pose por pelo menos 0,3 segundo nessa faixa. Os cinco pontos sob o velocímetro acendem conforme você completa poses diferentes. Repetir uma pose mantém a sequência sem contar duas vezes. Pouse para receber o bônus de 100, 300, 600 ou 1.000 pontos por duas, três, quatro ou cinco poses. O recorde de poses com pouso aparece em Cidade.
+
+## Trânsito
+
+Seis carros seguem um circuito de mão única nas avenidas externas do passeio livre. O minimapa mostra os carros em laranja. Use Cidade → Trânsito para ligar ou desligar. O ajuste é salvo e o Desafio da Avenida sempre fica sem trânsito. Carros param quando encontram o jogador à frente. O impacto leva em conta a velocidade relativa e a direção do contato. Se um carro ocupar o último ponto de recuperação, o jogo volta à largada. A simulação usa uma rota fixa, sem ultrapassagens ou navegação por toda a cidade.
+
 ## Cidade e exploração
 
 Durante o passeio livre procure as nove medalhas GL amarelas. Passe a até 2,6 m de cada uma com a roda dianteira levantada a 24° ou mais. Cada ponto conta uma vez e o progresso é salvo localmente. Encontre as nove para liberar a sétima pintura, Ouro, na garagem. O desafio da Avenida mantém a pontuação independente.
@@ -20,11 +30,11 @@ O menu **Cidade** mostra a posição do jogador, as medalhas pendentes e coletad
 
 Escolha **Desafio da Avenida → Largar**. Acelere e levante a frente antes do primeiro arco. A velocidade tem limite de 68,4 km/h nesta prova. Use toques curtos na direção e solte para alinhar a moto. O ponto laranja no minimapa marca o próximo arco. R reinicia a tentativa. Para sair abra Pausa → Passeio livre.
 
-Cada um dos cinco arcos vale até três estrelas. Passe entre os postes com a frente a pelo menos 24° para ganhar uma. Some outra se estiver entre 49° e 59° variando menos de 24° por segundo, e mais uma se estiver em pé ou de lado. Depois do quinto arco solte Grau e freie para pousar antes do fim da pista. Uma queda ou ultrapassar a zona de pouso perde as estrelas da tentativa. O melhor resultado fica salvo no aparelho.
+Cada um dos cinco arcos vale até três estrelas. Passe entre os postes com a frente a pelo menos 24° para ganhar uma. Some outra se estiver entre 49° e 59° variando menos de 24° por segundo, e mais uma se usar qualquer pose diferente de Sentado. Depois do quinto arco solte Grau e freie para pousar antes do fim da pista. Uma queda ou ultrapassar a zona de pouso perde as estrelas da tentativa. O melhor resultado fica salvo no aparelho.
 
 ## Primeira volta
 
-Use apenas **Grau** ou **Espaço**. Um toque curto acelera por 1,35 s e levanta a frente a partir de 10,8 km/h. Segure para continuar acelerando e empinando. O freio cancela o impulso e exige soltar Grau antes de tentar de novo. Gás ou W continuam disponíveis para acelerar normalmente. Alivie com E para mirar na marca de 54°. Q puxa mais e pode derrubar. A partir de 29 km/h, estabilize entre 32° e 70° e toque T para alternar sentado, em pé e lateral. Evite curvas bruscas em ângulos altos. Após o impulso inicial, soltar Grau baixa a frente. O multiplicador cresce com a estabilidade na faixa verde e com a dificuldade da pose. Pousar preserva todos os pontos. Uma queda ou interrupção corta pela metade o valor da sequência. A distância em metros é estimada pela velocidade. Após o impacto aguarde o piloto se encolher e pressione R quando indicado.
+Use apenas **Grau** ou **Espaço**. Um toque curto acelera por 1,35 s e levanta a frente a partir de 10,8 km/h. Segure para continuar acelerando e empinando. O freio cancela o impulso e exige soltar Grau antes de tentar de novo. Gás ou W continuam disponíveis para acelerar normalmente. Alivie com E para mirar na marca de 54°. Q puxa mais e pode derrubar. A partir de 29 km/h, estabilize entre 32° e 70° e toque T para alternar entre as cinco poses. Evite curvas bruscas em ângulos altos. Após o impulso inicial, soltar Grau baixa a frente. O multiplicador cresce com a estabilidade na faixa verde e com a dificuldade da pose. Pousar preserva todos os pontos. Uma queda ou interrupção corta pela metade o valor da sequência. A distância em metros é estimada pela velocidade. Após o impacto aguarde o piloto se encolher e pressione R quando indicado.
 
 | PC | Ação |
 |---|---|
@@ -67,8 +77,8 @@ Use os templates da mesma versão e siga a [documentação Android](https://docs
 
 ## Validação
 
-Após importar, execute `godot --headless --fixed-fps 60 --script tests/smoke.gd` com perfil de teste, pois jogar a sequência grava recordes. Em Linux use um perfil temporário com `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/smoke.gd`. O teste também altera as pinturas e medalhas. Verifique o código de saída, as 60 linhas PASS e ausência de erros.
+Após importar, execute `godot --headless --fixed-fps 60 --script tests/smoke.gd` com perfil de teste, pois jogar a sequência grava recordes. Em Linux use um perfil temporário com `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/smoke.gd`. O teste também altera as pinturas e medalhas. Verifique o código de saída, as 75 linhas PASS e ausência de erros.
 
-Executado no Godot 4.7.2 em Linux: importação, execução da cena, 60 verificações de spawn, câmeras, molejo, descer, deslocamento a pé, pulo, montar, dois toques simulados, deslocamento do minimapa, rodas, três poses, freio/pontos, curva, lombada, ragdoll, repouso, recuperação, travessia central e impacto, segunda recuperação e pausa. A Beta 04 adiciona 22 verificações de comando único, soltura e frenagem, iluminação, posições das nove medalhas, progresso, recorde de distância e desbloqueio da pintura. Seis verificações cobrem a garagem, troca de modelos, cores, gravação e retorno ao jogo. Nove verificações cobrem a distância, os controles, a tela da prova, os arcos e dados da amostra de áudio, slalom e multiplicador, pouso e recorde, reinício, passagem sem grau, queda e volta ao passeio livre. Exportação release e teste visual no Chromium com WebGL 2 por software, menu, Jogar e W + Espaço. Não medimos desempenho real em celular, não testamos APK nem todas as esquinas, poses e combinações de tela.
+Executado no Godot 4.7.2 em Linux: importação, execução da cena, 75 verificações de spawn, câmeras, molejo, descer, deslocamento a pé, pulo, montar, dois toques simulados, deslocamento do minimapa, rodas, cinco poses, freio/pontos, curva, lombada, ragdoll, repouso, recuperação, travessia central e impacto, segunda recuperação e pausa. A Beta 05 acrescenta 15 verificações da personalização, das novas poses, das sequências e do trânsito, incluindo colisão com carro e recuperação. A Beta 04 adiciona 22 verificações de comando único, soltura e frenagem, iluminação, posições das nove medalhas, progresso, recorde de distância e desbloqueio da pintura. Seis verificações cobrem a garagem, troca de modelos, cores, gravação e retorno ao jogo. Nove verificações cobrem a distância, os controles, a tela da prova, os arcos e dados da amostra de áudio, slalom e multiplicador, pouso e recorde, reinício, passagem sem grau, queda e volta ao passeio livre. Exportação release e teste visual no Chromium com WebGL 2 por software, menu, Jogar e W + Espaço. Não medimos desempenho real em celular, não testamos APK nem todas as esquinas, poses e combinações de tela.
 
 Física assistida com corpo cinemático, suspensão visual de duas molas e altura analítica das lombadas. O colisor permanece estável durante o grau. O piloto é estilizado e as juntas simplificadas podem produzir interseções nas transições. O retorno após a reação reposiciona no último trecho seguro. Colisores conservadores podem bloquear partes livres dos lotes. O mapa é esquemático. A conversão do material pelo importador pode alterar o brilho original.

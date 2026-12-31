@@ -24,7 +24,24 @@ var speed=0.0
 var steer=0.0
 var pitch=0.0
 var omega=0.0
+const POSES=["Sentado","Em pé","Lateral","Uma mão","Asa"]
+var traffic=preload("res://scripts/traffic.gd").new()
 var style=0
+var combo=[]
+var pose_time=0.0
+var best_combo=0
+
+func count_pose(dt):
+	if speed<8 or pitch<32 or pitch>70:
+		pose_time=0
+		return
+	pose_time+=dt
+	if pose_time>=.3 and not combo.has(style):
+		combo.append(style)
+
+func combo_bonus():
+	return 50*combo.size()*(combo.size()-1)
+
 var compression=Vector2.ZERO
 var spring_speed=Vector2.ZERO
 var timer=0.0
@@ -75,10 +92,12 @@ func restart(challenge):
 	safe_yaw=0
 	recover()
 	if challenge: avenue.start(bike.position)
+	traffic.refresh()
 	hud.open("")
 
 func _ready():
 	settings.load("user://life.cfg")
+	best_combo=settings.get_value("stats","combo",0)
 	best_score=settings.get_value("stats","score",0)
 	best_time=settings.get_value("stats","time",0.0)
 	add_child(city)
@@ -103,6 +122,9 @@ func _ready():
 	garage.load_selection(settings)
 	garage.equip(self)
 	add_child(rider)
+	rider.outfit(settings)
+	add_child(traffic)
+	traffic.setup(self)
 	add_child(camera)
 	camera.near=.06
 	camera.far=410
@@ -132,13 +154,20 @@ func save_stats():
 func finish(landed=true):
 	if timer>0:
 		best_time=maxf(best_time,timer)
-		if landed: tour.record(int(distance))
+		if landed:
+			tour.record(int(distance))
+			points+=combo_bonus()
+			best_combo=maxi(best_combo,combo.size())
+			settings.set_value("stats","combo",best_combo)
 		else: points*=.5
 		best_score=maxi(best_score,int(points))
 		stunt_note="%d m   +%d pts"%[int(distance),int(points)]
+		if landed and combo.size()>1: stunt_note="%d poses   +%d pts"%[combo.size(),int(points)]
 		if not landed: stunt_note="Interrompido   +%d pts"%int(points)
 		note_time=2.5
 		save_stats()
+	combo.clear()
+	pose_time=0
 	timer=0
 	style=0
 	streak=0
@@ -155,6 +184,9 @@ func crash():
 
 func recover():
 	cancel_lift()
+	if traffic.occupied(safe):
+		safe=SPAWN
+		safe_yaw=0
 	bike.position=safe
 	bike.rotation.y=safe_yaw
 	bike.velocity=Vector3.ZERO
@@ -166,6 +198,8 @@ func recover():
 	pitch=0
 	omega=0
 	steer=0
+	combo.clear()
+	pose_time=0
 	timer=0
 	style=0
 	walker_shape.disabled=true
@@ -198,6 +232,7 @@ func _physics_process(dt):
 		return
 	elapsed+=dt
 	note_time-=dt
+	traffic.tick(dt)
 	tour.tick(dt)
 	if not Input.is_action_pressed("lift"): lift_locked=false
 	if avenue.active and state==State.PAIN and elapsed>.7:
@@ -273,7 +308,7 @@ func drive(dt):
 	var motion=-bike.basis.z*speed*dt
 	var hit=bike.move_and_collide(motion)
 	if hit:
-		var impact=absf(hit.get_normal().dot(bike.basis.z))*speed
+		var impact=traffic.impact(hit,-bike.basis.z*speed)
 		if impact>impact_limit:
 			crash()
 			return
@@ -310,8 +345,10 @@ func drive(dt):
 		multiplier=1+minf(streak*.4,1.5)+style*.25
 		points+=dt*multiplier*(40+maxf(0,100-absf(pitch-54)*4-absf(omega)*.3))
 		if Input.is_action_just_pressed("trick") and speed>8 and pitch>32 and pitch<70 and absf(omega)<36:
-			style=(style+1)%3
+			style=(style+1)%POSES.size()
+			pose_time=0
 		if speed<7 or pitch<26: style=0
+		count_pose(dt)
 	state=State.TRICK if style else (State.WHEELIE if pitch>0 else State.RIDE)
 	pivot.rotation=Vector3(deg_to_rad(pitch),0,-steer*minf(.42,speed*.035)-rider.side*.12)
 	pivot.position=Vector3.UP*.32-pivot.basis.y*.32

@@ -8,6 +8,21 @@ var stride = 0.0
 var stand = 0.0
 var side = 0.0
 var blend = 1.0
+var salute=0.0
+var wings=0.0
+const SWATCHES=["ff6028","00dbc0","277aff","fece24","be58f0","f8faff","172038"]
+const NAMES=["Fogo","Menta","Azul","Sol","Uva","Neve","Grafite"]
+var helmet=0
+var jacket=1
+
+func outfit(settings):
+	helmet=clampi(settings.get_value("pilot","helmet",0),0,SWATCHES.size()-1)
+	jacket=clampi(settings.get_value("pilot","jacket",1),0,SWATCHES.size()-1)
+	limbs[1].get_child(0).material_override.albedo_color=Color(SWATCHES[helmet])
+	for i in [2,6]: limbs[i].get_child(0).material_override.albedo_color=Color(SWATCHES[jacket])
+	limbs[0].get_child(1).material_override.albedo_color=Color(SWATCHES[jacket])
+	limbs[0].get_child(0).material_override.albedo_color=Color(SWATCHES[jacket]).darkened(.53)
+
 
 func _ready():
 	for i in LINKS.size():
@@ -27,6 +42,8 @@ func _ready():
 
 func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 	stride+=dt*pace*2.2
+	salute=move_toward(salute,float(style==3),dt*3.8)
+	wings=move_toward(wings,float(style==4),dt*3.8)
 	stand=move_toward(stand,float(style==1),dt*3)
 	side=move_toward(side,float(style==2),dt*3)
 	var swing=sin(stride)*min(1.0,pace*.4)
@@ -38,14 +55,16 @@ func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 	for s in [-1,1]:
 		var arm=shoulder+Vector3(s*.17,0,0)
 		var hand=Vector3(s*.33,1.05,-1.14).lerp(arm+Vector3(s*.06,-.53,s*swing*.29),mount)
+		if s<0: hand=hand.lerp(arm+Vector3(-.49,.35,.08),salute)
 		hand=hand.lerp(shoulder+Vector3(s*.16,.12,-.12),pain)
 		var elbow=arm.lerp(hand,.5)+Vector3(s*.07,-.09,.1)
 		var foot=Vector3(s*.25,.36,-.49).lerp(Vector3(s*.14,.065,-s*swing*.35),mount)
+		foot=foot.lerp(hip+Vector3(.89*s,-.13,-.15),wings)
 		if s==1: foot.y+=rise*1.03
 		if air and walk: foot.y+=.24
 		foot.y+=max(0.0,cos(stride)*s)*abs(swing)*.24*mount
 		var thigh=hip+Vector3(.12*s,0,0)
-		var knee=thigh.lerp(foot,.5)+Vector3(s*.09,0,-.33+.23*mount+.17*stand)
+		var knee=thigh.lerp(foot,.5)+Vector3(s*.09,0,-.33+.23*mount+.17*stand+.22*wings)
 		lines.append_array([[arm,elbow],[elbow,hand],[thigh,knee],[knee,foot]])
 	blend=minf(1,blend+dt*3)
 	for i in lines.size():
