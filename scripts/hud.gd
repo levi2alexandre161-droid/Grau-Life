@@ -36,6 +36,7 @@ func open(next):
 	if next=="Garagem":
 		game.rider.visible=false
 		angle=.31
+	if next!="": game.cancel_lift()
 	page=next
 	get_tree().paused=page!=""
 	menu.clear()
@@ -88,17 +89,38 @@ func _draw():
 	if page!="" and page!="Editar":
 		draw_rect(Rect2(Vector2.ZERO,size),Color("08122768"))
 		panel(Rect2(46,40,500,size.y-80),INK,26)
-		label(Vector2(90,99),"G L    /    B E T A     0 3",18,MINT)
+		label(Vector2(90,99),"G L    /    B E T A     0 4",18,MINT)
 		label(Vector2(86,175),page.to_upper(),42 if page=="Configurações" else 49)
-		var entries=["Jogar","Desafio da Avenida","Garagem","Configurações","Controles"]
+		var entries=["Jogar","Desafio da Avenida","Garagem","Cidade","Configurações","Controles"]
 		match page:
-			"Pausa": entries=["Continuar","Configurações","Controles","Reiniciar","Passeio livre" if game.avenue.active else "Desafio da Avenida","Menu inicial"]
+			"Pausa": entries=["Continuar","Cidade","Configurações","Controles","Reiniciar","Passeio livre" if game.avenue.active else "Desafio da Avenida","Menu inicial"]
+			"Cidade":
+				var tour=game.tour
+				label(Vector2(90,229),"Caça às medalhas",26,MINT)
+				label(Vector2(90,270),"Passe de grau nas moedas amarelas.",20)
+				label(Vector2(90,301),"Levante a frente a pelo menos 24°.",20)
+				label(Vector2(90,348),"%d / 9   •   "%tour.count+("Ouro liberado!" if tour.count==9 else "Complete para ganhar Ouro"),19,MINT)
+				label(Vector2(90,389),"Melhor grau com pouso   %d m"%tour.best_distance,20)
+				entries=["Horário   "+game.city.TIMES[game.city.mode],"Voltar"]
+				var center=Vector2((size.x+540)/2,size.y/2)
+				panel(Rect2(center-Vector2(238,265),Vector2(476,530)),INK)
+				label(center+Vector2(0,-216),"MAPA DAS MEDALHAS",21,MINT,true)
+				for road in [-66,0,66]:
+					draw_rect(Rect2(center+Vector2(road*1.48-9,-195),Vector2(18,390)),Color("50627c"))
+					draw_rect(Rect2(center+Vector2(-195,road*1.48-9),Vector2(390,18)),Color("50627c"))
+				for i in tour.SPOTS.size():
+					var point=center+tour.SPOTS[i]*1.48
+					var found=tour.collected & (1<<i)
+					draw_circle(point,11,MINT if found else Color("ffcd35"))
+				var pos=game.focus()
+				draw_circle(center+Vector2(pos.x,pos.z)*1.48,7,WHITE)
+				label(center+Vector2(0,236),"Branco • você     Verde • coletada",18,WHITE,true)
 			"Garagem":
 				var g=game.garage
 				label(Vector2(90,236),g.MODELS[g.model],34,MINT)
 				label(Vector2(90,271),g.NOTES[g.model],21)
-				for i in g.PALETTE.size():
-					var pos=Vector2(113+i*67,323)
+				for i in g.available(game):
+					var pos=Vector2(113+i*59,323)
 					if i==g.paint: draw_circle(pos,26,WHITE)
 					draw_circle(pos,22,INK)
 					draw_circle(pos,19,Color(g.PALETTE[i]))
@@ -118,7 +140,7 @@ func _draw():
 			"Controles":
 				entries=["Voltar"]
 				var i=0
-				for line in ["W / S    Acelera e freia • anda a pé","A / D    Direção     C    Câmera","Espaço    Grau    Q / E    Puxa / baixa","M    Molejo     T    Troca de manobra","F    Monta / desce parado","Shift    Corre     J    Pula a pé","R    Recupera     Esc    Pausa","Segure W + Espaço. Mire em 54°.","Troque a pose entre 32° e 70°."]:
+				for line in ["W / S    Acelera e freia • anda a pé","A / D    Direção     C    Câmera","Espaço    Grau    Q / E    Puxa / baixa","M    Molejo     T    Troca de manobra","F    Monta / desce parado","Shift    Corre     J    Pula a pé","R    Recupera     Esc    Pausa","Espaço acelera e dá grau sozinho.","Troque a pose entre 32° e 70°."]:
 					label(Vector2(90,225+i*36),line,20)
 					i+=1
 		if not OS.has_feature("web") and page in ["Grau Life","Pausa"]:
@@ -127,8 +149,9 @@ func _draw():
 			var top=216
 			if page=="Controles": top=558
 			if page=="Garagem": top=374
-			if page in ["Avenida","Resultado","Queda"]: top=456
-			var rect=Rect2(88,top+i*59,413,53)
+			if page in ["Cidade","Avenida","Resultado","Queda"]: top=456
+			var compact=page in ["Grau Life","Pausa"]
+			var rect=Rect2(88,top+i*(50 if compact else 59),413,46 if compact else 53)
 			menu[entries[i]]=rect
 			panel(rect,MINT if i==0 else Color("293950"),12)
 			label(rect.position+Vector2(22,35),entries[i],22,INK if i==0 else WHITE)
@@ -155,6 +178,7 @@ func _draw():
 		if game.timer>0:
 			label(Vector2(x+52,121),"%d m     ×%.1f     %s"%[int(game.distance),game.multiplier,["Sentado","Em pé","Lateral"][game.style]],16,MINT if game.balanced() else WHITE,true)
 		var line=""
+		if game.riding() and game.speed==0: line="Segure Grau" if touch else "Segure Espaço"
 		if game.pitch>67: line="Baixe a frente!"
 		elif game.balanced(): line="No ponto!"
 		if game.avenue.active: line=game.avenue.hint(game.bike.position)
@@ -190,6 +214,15 @@ func map():
 		var y=offset.y
 		if absf(x)<86: draw_rect(Rect2(origin+Vector2(x-7,-90),Vector2(14,180)),Color("637089"))
 		if absf(y)<86: draw_rect(Rect2(origin+Vector2(-90,y-7),Vector2(180,14)),Color("637089"))
+	if not game.avenue.active:
+		var pos=game.focus()
+		for token in game.tour.tokens:
+			if not token.visible: continue
+			var diff=token.position-pos
+			var dot=Vector2(diff.x,diff.z)*1.2
+			if absf(dot.x)<88 and absf(dot.y)<88: draw_circle(origin+dot,5,Color("ffcd35"))
+		panel(Rect2(20,216,192,38),INK)
+		label(Vector2(116,242),"GL   %d / 9"%game.tour.count,19,Color("ffcd35"),true)
 	if game.avenue.active and game.avenue.passed<5:
 		var p=game.focus()
 		var offset=(game.avenue.COURSE[game.avenue.passed]-Vector2(p.x,p.z))*1.2
@@ -206,6 +239,11 @@ func select(title):
 	if title.begins_with("Cor "):
 		game.garage.cycle(game,false,int(title.get_slice(" ",1)))
 	match title.split("  ")[0]:
+		"Cidade": open("Cidade")
+		"Horário":
+			game.city.mode=(game.city.mode+1)%game.city.TIMES.size()
+			game.city.update_light()
+			game.settings.set_value("ui","time",game.city.mode)
 		"Garagem": open("Garagem")
 		"Trocar moto": game.garage.cycle(game,true)
 		"Pintura": game.garage.cycle(game,false)
@@ -235,7 +273,8 @@ func select(title):
 			open("Editar")
 		"Salvar": open("Configurações")
 	menu.clear()
-	for k in ["stick","touch"]: game.settings.set_value("ui",k,get(k))
+	game.settings.set_value("ui","stick",stick)
+	if title.begins_with("Toque") or page=="Editar": game.settings.set_value("ui","touch",touch)
 	game.settings.set_value("ui","size",factor)
 	game.settings.set_value("ui","buttons",custom)
 	game.settings.set_value("ui","shadow",game.city.sun.shadow_enabled)
@@ -253,6 +292,7 @@ func release(id):
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.is_action_pressed("lift"): game.request_lift()
 		if e.keycode==KEY_ENTER and page in ["Avenida","Resultado","Queda"]: select("Largar")
 		elif e.keycode==KEY_ESCAPE and page in ["Resultado","Queda"]: select("Passeio livre")
 		elif e.keycode==KEY_ENTER and page=="Grau Life": select("Jogar")
@@ -285,6 +325,7 @@ func _input(e):
 				open("Pausa")
 				return
 			fingers[id]=a
+			if a=="lift": game.request_lift()
 			if a!="stick": Input.action_press(a)
 			break
 	if drag!="": custom[drag]=p/size

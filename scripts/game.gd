@@ -41,7 +41,21 @@ var exit_pos
 var stunt_note=""
 var note_time=0.0
 var garage=preload("res://scripts/garage.gd").new()
+var tour=preload("res://scripts/exploration.gd").new()
+var throttle=0.0
+var lift_pulse=0.0
+var lift_locked=false
 var sound=true
+
+func request_lift():
+	if riding() and hud.page=="" and not lift_locked and not Input.is_action_pressed("brake"):
+		lift_pulse=1.35
+
+func cancel_lift():
+	lift_pulse=0
+	throttle=0
+	lift_locked=Input.is_action_pressed("lift")
+
 var motor=preload("res://scripts/motor.gd").new()
 var avenue=preload("res://scripts/avenue.gd").new()
 var streak=0.0
@@ -69,6 +83,9 @@ func _ready():
 	best_time=settings.get_value("stats","time",0.0)
 	add_child(city)
 	add_child(avenue)
+	add_child(tour)
+	tour.setup(self)
+	city.setup_lighting(self)
 	add_child(motor)
 	sound=settings.get_value("ui","sound",true)
 	avenue.record=settings.get_value("avenue","best",0)
@@ -115,7 +132,8 @@ func save_stats():
 func finish(landed=true):
 	if timer>0:
 		best_time=maxf(best_time,timer)
-		if not landed: points*=.5
+		if landed: tour.record(int(distance))
+		else: points*=.5
 		best_score=maxi(best_score,int(points))
 		stunt_note="%d m   +%d pts"%[int(distance),int(points)]
 		if not landed: stunt_note="Interrompido   +%d pts"%int(points)
@@ -128,6 +146,7 @@ func finish(landed=true):
 	distance=0
 
 func crash():
+	cancel_lift()
 	finish(false)
 	change(State.FALL)
 	rider.crash(self,-bike.basis.z*minf(speed*.52,13)+Vector3.UP*2)
@@ -135,6 +154,7 @@ func crash():
 	omega=0
 
 func recover():
+	cancel_lift()
 	bike.position=safe
 	bike.rotation.y=safe_yaw
 	bike.velocity=Vector3.ZERO
@@ -178,7 +198,8 @@ func _physics_process(dt):
 		return
 	elapsed+=dt
 	note_time-=dt
-	motor.update_motor(self,dt)
+	tour.tick(dt)
+	if not Input.is_action_pressed("lift"): lift_locked=false
 	if avenue.active and state==State.PAIN and elapsed>.7:
 		avenue.complete(self,false)
 		return
@@ -222,18 +243,24 @@ func _physics_process(dt):
 			var pain=1.0 if state==State.PAIN else 1-smoothstep(0,.85,elapsed)
 			rider.pose(dt,true,0,false,1,0,0,0,pain)
 			if state==State.RISE and elapsed>.9: recover()
+	motor.update_motor(self,dt)
 	update_camera(dt)
 
 func drive(dt):
 	if Input.is_action_just_pressed("mount") and not avenue.active:
 		dismount()
 		if not riding(): return
-	var gas=Input.get_action_strength("gas")
 	var brake=Input.get_action_strength("brake")
+	if Input.is_action_just_pressed("lift"): request_lift()
+	if brake>0: cancel_lift()
+	var auto_lift=not lift_locked and (lift_pulse>0 or Input.is_action_pressed("lift"))
+	lift_pulse=maxf(0,lift_pulse-dt)
+	throttle=0 if brake>0 else maxf(float(auto_lift),Input.get_action_strength("gas"))
+	var gas=throttle
 	steer=move_toward(steer,Input.get_axis("left","right"),dt*4)
 	speed=clampf(speed+dt*(gas*(garage.ACCEL[garage.model]-8*speed/max_speed)-1.45-17*brake),0,max_speed)
 	# A walking-speed back-up frees the front wheel at dead ends.
-	if brake and speed==0 and not gas and pitch==0 and not avenue.active:
+	if brake and speed==0 and not Input.is_action_pressed("gas") and not lift_locked and pitch==0 and not avenue.active:
 		bike.move_and_collide(bike.basis.z*dt*1.45)
 	if avenue.active: speed=minf(speed,19)
 	var old_yaw=bike.rotation.y
@@ -257,10 +284,11 @@ func drive(dt):
 	if speed>2 and pitch==0 and absf(steer)<.15 and not hit and clear_at(bike.position-bike.basis.z*3,bike_shape):
 		safe=bike.position
 		safe_yaw=bike.rotation.y
-	var lift=float(Input.is_action_pressed("lift") and speed>3)
+	var lift=float(auto_lift and speed>3)
 	var balance=Input.get_axis("front","back")
 	var target=lift*(37+20*gas)+balance*29-38*brake
 	if speed<3 or (pitch==0 and lift==0): target=0
+	if brake: target=-38*brake if pitch>0 else 0
 	if pitch>44 and lift: target+=(pitch-54)*.32+sin(timer*3.1)*2.2+absf(steer)*4
 	omega+=((target-pitch)*10-omega*5.8)*dt
 	pitch+=omega*dt

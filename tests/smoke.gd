@@ -154,4 +154,60 @@ func run():
 	check(g.hud.page=="Queda" and g.avenue.stars==0,"challenge crash")
 	g.hud.select("Passeio livre")
 	check(not paused and not g.avenue.visible and g.riding(),"exit challenge")
+	g.hud.layout()
+	finger(0,"lift",true)
+	finger(0,"lift",false)
+	await frames(72)
+	check(g.speed>8 and g.pitch>30 and g.throttle==1,"single tap from rest")
+	var peak_speed=g.speed
+	await frames(140)
+	check(g.pitch==0 and g.throttle==0 and g.speed<peak_speed,"tap expires and lands")
+	g.restart(false)
+	finger(0,"lift",true)
+	await frames(128)
+	check(g.pitch>45 and g.speed>12 and not Input.is_action_pressed("gas"),"hold lift only")
+	finger(1,"brake",true)
+	await frames(74)
+	check(g.speed==0 and g.throttle==0 and g.pitch==0,"brake wins")
+	finger(1,"brake",false)
+	await frames(18)
+	check(g.speed==0 and g.lift_locked,"no automatic relaunch after brake")
+	finger(0,"lift",false)
+	await frames(2)
+	Input.action_press("lift")
+	await frames(80)
+	check(g.pitch>30 and g.speed>8,"keyboard lift alone")
+	g.hud.open("Pausa")
+	Input.action_release("lift")
+	g.hud.select("Continuar")
+	check(g.lift_pulse==0 and g.throttle==0,"pause cancels auto throttle")
+	g.restart(false)
+	g.city.mode=3
+	g.city.update_light()
+	check(g.city.bulbs.visible and g.city.lamp.visible,"night lights")
+	g.city.mode=1
+	g.city.update_light()
+	check(not g.city.lamp.visible and not g.city.bulbs.visible,"day lights")
+	g.city.mode=0
+	g.city.clock=.499
+	g.city._process(.3)
+	check(g.city.lamp.visible,"day night transition")
+	for token in g.tour.tokens: token.show()
+	g.tour.count=0
+	g.tour.collected=0
+	for i in g.tour.SPOTS.size():
+		var pos=g.tour.SPOTS[i]
+		g.bike.position=Vector3(pos.x,.015,pos.y)
+		check(g.clear_at(g.bike.position,g.bike_shape),"medal road "+str(i))
+		g.pitch=0
+		g.tour.tick(.016)
+		if g.tour.count!=i: errors+=1
+		g.pitch=35
+		g.tour.tick(.016)
+		g.tour.tick(.016)
+	check(g.tour.count==9 and g.tour.collected==511,"unique medal collection")
+	g.garage.cycle(g,false,6)
+	check(g.garage.paint==6 and g.garage.available(g)==7,"gold unlock")
+	saved.load("user://life.cfg")
+	check(saved.get_value("tour","flags",0)==511 and saved.get_value("tour","distance",0)>0,"medal and distance saves")
 	quit(errors)

@@ -31,6 +31,7 @@ func _ready():
 		for k in range(-5,6):
 			var h = .16*cos(k*.28)
 			box(Vector3(0,h/2,z+k*.26),Vector3(11,h,.26),"ffc145" if k%2 else "202639")
+	street_details()
 	var batch = MultiMeshInstance3D.new()
 	var m = MultiMesh.new()
 	m.transform_format = MultiMesh.TRANSFORM_3D
@@ -50,7 +51,7 @@ func _ready():
 	sun.shadow_enabled=true
 	sun.directional_shadow_max_distance=45
 	var world = WorldEnvironment.new()
-	var e = Environment.new()
+	e = Environment.new()
 	e.background_mode=Environment.BG_SKY
 	e.sky=Sky.new()
 	e.sky.sky_material=ProceduralSkyMaterial.new()
@@ -67,3 +68,83 @@ func _ready():
 	e.fog_density=.003
 	world.environment=e
 	add_child(world)
+
+const TIMES=["Ciclo","Dia","Pôr do sol","Noite"]
+var e: Environment
+var lamp=SpotLight3D.new()
+var clock=0.0
+var mode=0
+var bulbs=MultiMeshInstance3D.new()
+var game
+var step=0.0
+
+func street_details():
+	var lights=[]
+	for road in [-66,0,66]:
+		for cross in [-66,0,66]:
+			var center=Vector3(road,0,cross)
+			for s in [-1,1]:
+				for k in range(-5,6):
+					box(center+Vector3(k,.014,s*7.8),Vector3(.5,.01,1.65),"f4ebde")
+					box(center+Vector3(s*7.8,.014,k),Vector3(1.65,.01,.5),"f4ebde")
+				var corner=center+Vector3(s*7.3,0,s*7.3)
+				box(corner+Vector3.UP*2.95,Vector3(.14,5.9,.14),"233544",true)
+				box(corner+Vector3(-s*1.15,5.9,0),Vector3(2.45,.13,.16),"233544")
+				lights.append(corner+Vector3(-s*2.25,5.79,0))
+				box(corner+Vector3(0,3.6,0),Vector3(1.8,.5,.14),"127973")
+				box(corner+Vector3(0,3.05,0),Vector3(.14,.5,1.8),"127973")
+				var tree=center+Vector3(7.6*s,0,-7.6*s)
+				box(tree+Vector3.UP*1.45,Vector3(.32,2.9,.32),"694330",true)
+				box(tree+Vector3.UP*3,Vector3(2.35,1.85,2.35),"208264")
+				box(tree+Vector3.UP*4.25,Vector3(1.6,1.2,1.6),"59b969")
+	var m=MultiMesh.new()
+	m.transform_format=MultiMesh.TRANSFORM_3D
+	m.mesh=BoxMesh.new()
+	m.mesh.size=Vector3(.8,.14,.37)
+	m.mesh.material=StandardMaterial3D.new()
+	m.mesh.material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.mesh.material.albedo_color=Color("ffebac")
+	m.instance_count=lights.size()
+	for i in lights.size(): m.set_instance_transform(i,Transform3D(Basis.IDENTITY,lights[i]))
+	bulbs.multimesh=m
+	add_child(bulbs)
+
+func setup_lighting(g):
+	game=g
+	game.bike.add_child(lamp)
+	lamp.position=Vector3(0,1.1,-1.64)
+	lamp.rotation.x=-.17
+	lamp.spot_range=29
+	lamp.spot_angle=31
+	lamp.light_color=Color("fff4d6")
+	mode=clampi(game.settings.get_value("ui","time",0),0,3)
+	update_light()
+
+func _process(dt):
+	if mode!=0 or game==null: return
+	clock=fmod(clock+dt/240.0,1.0)
+	step+=dt
+	if step>.2:
+		step=0
+		update_light()
+
+func update_light():
+	var phase=[clock,0.0,.25,.5][mode]
+	var height=cos(phase*TAU)
+	var night=1-smoothstep(-.46,.08,height)
+	var sunset=1-smoothstep(.02,.58,absf(height))
+	var horizon=Color("a3dffe").lerp(Color("ff9759"),sunset).lerp(Color("374271"),night)
+	var sky=e.sky.sky_material
+	sky.sky_top_color=Color("2870e0").lerp(Color("853c78"),sunset).lerp(Color("08102e"),night)
+	sky.sky_horizon_color=horizon
+	sky.ground_horizon_color=horizon
+	sky.ground_bottom_color=horizon.darkened(.35)
+	e.fog_light_color=horizon
+	e.ambient_light_color=Color("d8ebff").lerp(Color("92aaed"),night)
+	e.ambient_light_energy=.47-.12*night
+	sun.light_color=Color.WHITE.lerp(Color("ffab6e"),sunset).lerp(Color("939bf0"),night)
+	sun.light_energy=.77-.56*night
+	sun.rotation_degrees.x=-19-29*absf(height)
+	bulbs.visible=height<.24
+	lamp.visible=night>.05
+	lamp.light_energy=night*3
