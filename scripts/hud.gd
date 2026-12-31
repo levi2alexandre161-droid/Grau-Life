@@ -19,6 +19,7 @@ var pose_menu=false
 var fingers={}
 var look_id=-2
 var look_origin=Vector2.ZERO
+var look_start=Vector2.ZERO
 var camera_return=""
 var portrait=true
 var buttons={}
@@ -173,7 +174,7 @@ func _draw():
 	if page!="" and page!="Editar":
 		draw_rect(Rect2(Vector2.ZERO,size),Color("08122768"))
 		panel(Rect2(46,40,500,size.y-80),INK,26)
-		label(Vector2(90,99),"G L    /    B E T A     1 3",18,MINT)
+		label(Vector2(90,99),"G L    /    B E T A     1 3 . 1",18,MINT)
 		label(Vector2(86,175),page.to_upper(),42 if page=="Configurações" else 49)
 		if page in ["Escola","Boletim"]:
 			school_panel()
@@ -685,7 +686,6 @@ func _input(e):
 			select("Escola")
 			return
 		if e.keycode==KEY_H and page=="" and not game.school.active: select("Bancada" if game.homes.inside else ("Loja" if game.city.nearby_shop()>=0 else "Porta"))
-		if e.is_action_pressed("lift"): game.request_lift()
 		if e.keycode==KEY_ENTER and page in ["Avenida","Resultado","Queda"]: select("Largar")
 		elif e.keycode==KEY_ESCAPE and page in ["Resultado","Queda"]: select("Passeio livre")
 		elif e.keycode==KEY_ENTER and page=="Grau Life": select("Jogar")
@@ -702,10 +702,12 @@ func _input(e):
 	if id==look_id:
 		if e is InputEventMouseMotion or e is InputEventScreenDrag:
 			var delta=(look_origin-p)/size
-			game.cockpit.aim=Vector2(clampf(delta.x*3,-1.35,1.35),clampf(delta.y*2,-.64,.54))
+			game.cockpit.aim=Vector2(look_start.x+delta.x*TAU*1.6,clampf(look_start.y+delta.y*2,-.64,.54))
 		elif not e.pressed:
 			look_id=-2
-			game.cockpit.aim=Vector2.ZERO
+			game.orbit.x=wrapf(game.orbit.x,-PI,PI)
+			game.cockpit.look.x=wrapf(game.cockpit.look.x,-PI,PI)
+			game.cockpit.aim=game.orbit if game.state==game.State.WALK else Vector2.ZERO
 		return
 	if page=="Replay":
 		if e is InputEventMouseButton or e is InputEventScreenTouch:
@@ -742,12 +744,12 @@ func _input(e):
 				return
 			fingers[id]=a
 			origins[id]=p
-			if a=="lift": game.request_lift()
 			if a!="stick": Input.action_press(a)
 			break
-		if page=="" and look_id==-2 and not fingers.has(id) and (game.riding() or game.state in [game.State.WALK,game.State.RUN,game.State.JUMP]):
+		if page=="" and look_id==-2 and not fingers.has(id) and (game.riding() or game.state in [game.State.WALK,game.State.RUN,game.State.JUMP,game.State.ON,game.State.OFF]):
 			look_id=id
 			look_origin=p
+			look_start=game.cockpit.aim
 	if drag!="": custom[drag]=p/size
 	if fingers.get(id)=="lift" and buttons.has("lift"):
 		var travel=(origins[id].y-p.y)/buttons.lift[1]

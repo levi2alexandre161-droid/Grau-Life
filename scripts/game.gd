@@ -66,16 +66,13 @@ var note_time=0.0
 var garage=preload("res://scripts/garage.gd").new()
 var tour=preload("res://scripts/exploration.gd").new()
 var throttle=0.0
-var lift_pulse=0.0
+var lifting=false
 var lift_locked=false
 var sound=true
 
-func request_lift():
-	if riding() and hud.page=="" and not lift_locked and not Input.is_action_pressed("brake"):
-		lift_pulse=1.35
-
 func cancel_lift():
-	lift_pulse=0
+	if lifting: ride.power=0
+	lifting=false
 	throttle=0
 	lift_locked=Input.is_action_pressed("lift")
 
@@ -406,11 +403,14 @@ func drive(dt):
 		dismount()
 		if not riding(): return
 	var brake=Input.get_action_strength("brake")
-	if Input.is_action_just_pressed("lift"): request_lift()
 	if brake>0: cancel_lift()
-	var auto_lift=not lift_locked and (lift_pulse>0 or Input.is_action_pressed("lift"))
-	lift_pulse=maxf(0,lift_pulse-dt)
-	throttle=0 if brake>0 else maxf(float(auto_lift),Input.get_action_strength("gas"))
+	var held=not lift_locked and Input.is_action_pressed("lift")
+	var gas=Input.get_action_strength("gas")
+	if lifting and not held:
+		ride.power=minf(ride.power,gas)
+		omega=minf(omega,0)
+	lifting=held
+	throttle=0 if brake>0 else maxf(float(held),gas)
 	ride.advance(self,dt,throttle,brake)
 	var actual_velocity=ride.steer_bike(self,dt,Input.get_axis("left","right"))
 	var motion=actual_velocity*dt
@@ -427,7 +427,7 @@ func drive(dt):
 	if speed>2 and pitch==0 and absf(steer)<.15 and not hit and clear_at(bike.position-bike.basis.z*3,bike_shape):
 		safe=bike.position
 		safe_yaw=bike.rotation.y
-	ride.wheelie(self,dt,auto_lift and speed>3,clampf(Input.get_axis("front","back")+hud.trim,-1,1),brake)
+	ride.wheelie(self,dt,held and speed>3,clampf(Input.get_axis("front","back")+hud.trim,-1,1),brake)
 	if pitch>=fall_angle or (pitch>67 and absf(steer)>.94 and speed>25):
 		crash()
 		return
@@ -514,6 +514,8 @@ func update_camera(dt):
 	rider.limbs[1].visible=not fp
 	for sleeve in rider.kit.sleeves: sleeve.visible=onboard and rider.surf<.1
 	for index in [0,2,4,5,6,8,9]: rider.limbs[index].visible=not onboard
+	if hud.look_id==-2 and (state!=State.WALK or walker.velocity.length_squared()>.1):
+		cockpit.aim=Vector2.ZERO
 	orbit=orbit.lerp(cockpit.aim,1-exp(-dt*10))
 	if not fp:
 		desired=target+(desired-target).rotated(basis.x,orbit.y*.75).rotated(Vector3.UP,orbit.x)

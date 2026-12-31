@@ -181,10 +181,16 @@ func run():
 	finger(0,"lift",true)
 	finger(0,"lift",false)
 	await frames(72)
-	check(g.speed>8 and g.pitch>30 and g.throttle==1,"single tap from rest")
+	check(g.speed==0 and g.pitch==0 and g.throttle==0,"instant tap does not launch")
+	finger(0,"lift",true)
+	await frames(49)
 	var peak_speed=g.speed
-	await frames(140)
-	check(g.pitch==0 and g.throttle==0 and g.speed<peak_speed,"tap expires and lands")
+	var peak_pitch=g.pitch
+	finger(0,"lift",false)
+	await frames(3)
+	check(peak_pitch>0 and g.pitch<peak_pitch and g.speed<peak_speed and g.throttle==0,"release cuts drive and lowers front")
+	await frames(90)
+	check(g.pitch==0 and g.speed<peak_speed,"short hold lands")
 	g.restart(false)
 	finger(0,"lift",true)
 	await frames(128)
@@ -204,7 +210,7 @@ func run():
 	g.hud.open("Pausa")
 	Input.action_release("lift")
 	g.hud.select("Continuar")
-	check(g.lift_pulse==0 and g.throttle==0,"pause cancels auto throttle")
+	check(not g.lifting and g.throttle==0,"pause cancels auto throttle")
 	g.restart(false)
 	g.city.mode=3
 	g.city.update_light()

@@ -41,8 +41,22 @@ func run():
 	Input.action_release("gas")
 	await frames(3)
 	check(g.near_bike(),"approach bike")
+	g.hud.touch=true
+	g.hud.layout()
+	var origin=g.walker.position
+	var initial=g.camera.position
+	look(8,true)
+	await frames(24)
+	check(g.camera.position.distance_to(initial)>2 and g.walker.position.distance_to(origin)<.03,"orbit on foot without stick")
+	look(8,false)
+	await frames(8)
+	check(absf(g.orbit.x)>1,"stationary orbit retained")
 	await tap("mount")
-	await frames(55)
+	look(9,true)
+	await frames(19)
+	check(g.state==g.State.ON and g.orbit.x< -1,"new camera drag while mounting")
+	look(9,false)
+	await frames(36)
 	check(g.riding() and g.rider.worn,"board from garage")
 	await frames(315)
 	check(door.stage==door.Stage.CLOSED,"auto close")
@@ -103,3 +117,16 @@ func tap(action):
 	await frames(2)
 	Input.action_release(action)
 	await frames(2)
+
+func look(id,down):
+	var h=game.hud
+	var event=InputEventScreenTouch.new()
+	event.index=id
+	event.position=h.size*.5
+	event.pressed=down
+	h._input(event)
+	if down:
+		var drag=InputEventScreenDrag.new()
+		drag.index=id
+		drag.position=event.position+Vector2(h.size.x*.24,0)
+		h._input(drag)

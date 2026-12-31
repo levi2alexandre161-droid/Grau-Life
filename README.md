@@ -1,4 +1,4 @@
-# Grau Life • Beta 13
+# Grau Life • Beta 13.1
 
 Simulador urbano em terceira e primeira pessoa, em GDScript para Godot **4.7.2 Standard**. A raiz do repositório já é a pasta do projeto. Importe `project.godot` no gerenciador, espere a importação e use F5. Escolha **Jogar** ou Enter. O modo individual dispensa plugins, login e serviços externos.
 
@@ -8,7 +8,7 @@ Simulador urbano em terceira e primeira pessoa, em GDScript para Godot **4.7.2 S
 
 1. No pátio, pressione **G** ou toque em **Portão**. Saia em frente com W ou empurre o analógico para cima. A porta fecha após quatro segundos com a passagem livre. Para fechar antes, afaste-se um pouco da soleira e use G. Se houver alguém no vão, a porta volta a subir.
 2. Pare e pressione **K** ou **Cap.** para tirar ou colocar o capacete. O perfil local guarda a escolha. Aproxime-se pela lateral da moto e use **F** ou **Moto**. Na volta, freie até parar antes de descer. **Shift** corre e **J** pula.
-3. Use **C** ou o ícone da câmera. Arraste numa área vazia da tela para olhar em volta. Solte para centralizar. Em primeira pessoa sobre a moto, olhe para baixo para ver as pernas.
+3. Use **C** ou o ícone da câmera. Arraste numa área vazia da tela para olhar em volta. Parado a pé, a câmera mantém o ângulo ao soltar e volta a acompanhar quando você anda. Também dá para girar durante a montagem. Em primeira pessoa sobre a moto, olhe para baixo para ver as pernas.
 4. Segure **Espaço** ou **Grau**. O jogo acelera junto. Use **Q/E** ou arraste o botão de grau para transferir peso. **Z** ou **Trás** aciona o freio traseiro. Em curva com as duas rodas no chão, acima de 25,2 km/h, o freio traseiro aumenta o deslizamento. **M** comprime a suspensão.
 5. Durante o grau, use **P** ou **Lista** e clique em uma das sete posturas. O jogo continua rodando. Para trocar, mantenha 32° a 70° e velocidade angular até 36°/s. O mínimo é 28,8 km/h, 32,4 km/h na cadeira e 36 km/h no surfe. Sentado pode ser selecionado para sair. **T** e **M + T** mantêm a troca rápida. Manobras fora da faixa são recusadas.
 6. Após uma queda em passeio livre, espere a reação de dor. **F** ou **A pé** levanta o piloto. **R** recupera rapidamente na moto. Sem comando, o piloto começa a levantar após sete segundos de reação. No minimapa, a moto estacionada é rosa e a garagem do sul é amarela.
@@ -32,7 +32,7 @@ Versão privada de testes. Abra **Escola de grau** no menu inicial. A pista de 2
 
 | Aula | Objetivo | Como praticar |
 |---|---|---|
-| Primeiro grau | Levantar pelo menos 35° e pousar | Toque em Grau ou dê um toque em Espaço. |
+| Primeiro grau | Levantar pelo menos 35° e pousar | Segure Grau ou Espaço até 35° e solte. |
 | Equilíbrio | Manter 2 segundos contínuos de equilíbrio e pousar | Segure Grau. Mantenha a inclinação entre 49° e 59° com velocidade angular inferior a 24°/s. |
 | Duas poses | Confirmar duas poses no mesmo grau e pousar | Estabilize sentado e depois toque em Pose ou aperte T. Cada pose precisa de 0,3 s entre 32° e 70°, a partir de 28,8 km/h. |
 | Pouso de precisão | Tocar o chão entre as marcas de 60 e 90 m com impacto abaixo de 72% | Comece na largada e solte Grau na faixa laranja de 45 m. A zona verde marca o alvo. |
@@ -160,7 +160,7 @@ Cada um dos cinco arcos vale até três estrelas. Passe entre os postes com a fr
 
 ## Primeira volta
 
-Use apenas **Grau** ou **Espaço**. Um toque curto acelera por 1,35 s e levanta a frente a partir de 10,8 km/h. Segure para continuar acelerando e empinando. O freio cancela o impulso e exige soltar Grau antes de tentar de novo. Gás ou W continuam disponíveis para acelerar normalmente. Alivie com E para mirar na marca de 54°. Q puxa mais e pode derrubar. A partir de 29 km/h, estabilize entre 32° e 70° e toque T para alternar entre as cinco poses. Evite curvas bruscas em ângulos altos. Após o impulso inicial, soltar Grau baixa a frente. O multiplicador cresce com a estabilidade na faixa verde e com a dificuldade da pose. Pousar preserva todos os pontos. Uma queda ou interrupção corta pela metade o valor da sequência. A distância em metros é estimada pela velocidade. Após o impacto aguarde o piloto se encolher e pressione R quando indicado.
+Use apenas **Grau** ou **Espaço**. Segure para acelerar e levantar a frente a partir de 10,8 km/h. Ao soltar, a aceleração automática termina imediatamente. O freio cancela o impulso e exige soltar Grau antes de tentar de novo. Gás ou W continuam disponíveis para acelerar normalmente. Alivie com E para mirar na marca de 54°. Q puxa mais e pode derrubar. A partir de 29 km/h, estabilize entre 32° e 70° e toque T para alternar entre as cinco poses. Evite curvas bruscas em ângulos altos. Soltar Grau baixa a frente. O multiplicador cresce com a estabilidade na faixa verde e com a dificuldade da pose. Pousar preserva todos os pontos. Uma queda ou interrupção corta pela metade o valor da sequência. A distância em metros é estimada pela velocidade. Após o impacto aguarde o piloto se encolher e pressione R quando indicado.
 
 | PC | Ação |
 |---|---|

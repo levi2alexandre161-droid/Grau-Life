@@ -30,7 +30,7 @@ func run():
 		await frames(3)
 		check(t.active and t.lesson==i and game.bike.position.distance_to(t.START)<.1 and not game.traffic.cars[0].visible,"isolated start "+str(i))
 		Input.action_press("lift")
-		if i==0: await frames(2)
+		if i==0: await frames(85)
 		elif i==1: await frames(255)
 		elif i==2:
 			await frames(130)
@@ -60,7 +60,7 @@ func run():
 	check(game.career.credits==balance and game.career.boost==90 and game.best_time==0 and game.group.best==1.5,"separate records")
 	t.start(3)
 	Input.action_press("lift")
-	await frames(10)
+	await frames(60)
 	Input.action_release("lift")
 	await frames(180)
 	check(h.page=="Boletim" and not t.success and t.verdict=="Pouso cedo","short landing")
