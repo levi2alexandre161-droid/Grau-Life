@@ -71,6 +71,8 @@ func steer_bike(g,dt,axis):
 	roll_rate+=((lean-roll)*100-17*roll_rate)*dt
 	roll+=roll_rate*dt
 	slip=lerpf(slip,clampf(yaw_rate*absf(v)*(.003+.006*pressure),-.15,.15),1-exp(-dt*12))
+	if rear>.3 and absf(v)>7 and g.pitch<3:
+		slip=lerpf(slip,-g.steer*.34*rear,1-exp(-dt*9))
 	return -g.bike.basis.z.rotated(Vector3.UP,-slip)*v
 
 func wheelie(g,dt,lift,trim,brake):
@@ -82,8 +84,9 @@ func wheelie(g,dt,lift,trim,brake):
 	# COM relative to the rear axle. Gravity acts on the horizontal lever,
 	# drive force on the vertical lever. An assisted rider modulates torque.
 	var a=deg_to_rad(g.pitch)
-	var x=.60*cos(a)-.59*sin(a)
-	var y=.59*cos(a)+.60*sin(a)
+	var arm=.60-.042*g.rider.pull
+	var x=arm*cos(a)-.59*sin(a)
+	var y=.59*cos(a)+arm*sin(a)
 	var drive=power*maxf(0,9.1-g.speed*.16)
 	var moment=rad_to_deg((y*drive-G*x)/.91)
 	var angular=0.0
@@ -93,7 +96,7 @@ func wheelie(g,dt,lift,trim,brake):
 		angular=assist+.23*moment+trim*485+kick*160+surge*310-rear*395-absf(roll)*45
 	else:
 		# Engine braking brings the front down. Damping softens ground contact.
-		angular=-218-390*pressure+minf(0,moment)*.35-g.omega*(2.5+1.8*exp(-g.pitch/12))
+		angular=-218-320*rear-390*pressure+minf(0,moment)*.35-g.omega*(2.5+1.8*exp(-g.pitch/12))
 		if g.speed<3: angular-=190
 	g.omega=clampf(g.omega+angular*dt,-165,145)
 	g.pitch+=g.omega*dt

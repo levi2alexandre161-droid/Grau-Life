@@ -2,6 +2,7 @@ extends StaticBody3D
 const Art = preload("res://scripts/art.gd")
 var blocks = []
 var sun = DirectionalLight3D.new()
+var workshop=preload("res://scripts/workshop.gd").new()
 
 func box(p,s,c,solid=false):
 	blocks.append([Transform3D(Basis.from_scale(s),p),Color(c)])
@@ -32,6 +33,8 @@ func _ready():
 			var h = .16*cos(k*.28)
 			box(Vector3(0,h/2,z+k*.26),Vector3(11,h,.26),"ffc145" if k%2 else "202639")
 	south()
+	add_child(workshop)
+	workshop.setup(self)
 	comunidade()
 	meetup()
 	street_details()

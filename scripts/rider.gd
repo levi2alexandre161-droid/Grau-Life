@@ -19,6 +19,13 @@ var detailed=false
 var kit
 var complexion=0
 var closed=false
+var worn=true
+var gesture=0.0
+var pull=0.0
+var slide=0.0
+var step_side=1
+var landing_bend=0.0
+var airborne=false
 var inertia=Vector3.ZERO
 var body_velocity=Vector3.ZERO
 var wrist=0.0
@@ -29,6 +36,8 @@ func reset_body():
 	inertia=Vector3.ZERO
 	body_velocity=Vector3.ZERO
 	wrist=0
+	pull=0
+	slide=0
 	previous_impact=0
 	landing=0
 
@@ -37,6 +46,9 @@ func follow(g,dt):
 	# Damped upper body, expressed in the local frame of the motorcycle.
 	var response=1-exp(-dt*9)
 	var drive=g.ride
+	var balance_input=clampf(Input.get_axis("front","back")+g.hud.trim,-1,1)
+	pull=lerpf(pull,balance_input*smoothstep(10,38,g.pitch),response)
+	slide=lerpf(slide,drive.rear*g.steer*smoothstep(7,12,g.speed) if g.pitch<3 else 0.0,response)
 	var target=Vector3(-drive.roll*.08,-absf(g.load_shift)*.024,g.load_shift*.085)
 	target.y+=clampf(g.spring_speed.y*.033,-.047,.047)
 	if drive.impact>previous_impact: body_velocity.y-=(drive.impact-previous_impact)*1.65
@@ -77,13 +89,14 @@ var shoes=6
 
 func outfit(settings):
 	complexion=clampi(settings.get_value("pilot","complexion",0),0,3)
+	worn=settings.get_value("pilot","worn",true)
 	closed=settings.get_value("pilot","closed",false)
 	pants=clampi(settings.get_value("pilot","pants",6),0,6)
 	shoes=clampi(settings.get_value("pilot","shoes",6),0,6)
 	for i in [4,5,8,9]: limbs[i].get_child(0).material_override.albedo_color=Color(SWATCHES[pants])
 	for i in [5,9]: tips[i].get_child(0).material_override.albedo_color=Color(SWATCHES[shoes])
 	helmet=clampi(settings.get_value("pilot","helmet",0),0,SWATCHES.size()-1)
-	jacket=clampi(settings.get_value("pilot","jacket",1),0,SWATCHES.size()-1)
+	jacket=clampi(settings.get_value("pilot","jacket",5),0,SWATCHES.size()-1)
 	if kit: kit.tint(self)
 	else: limbs[1].get_child(0).material_override.albedo_color=Color(SWATCHES[helmet])
 	for i in [2,6]: limbs[i].get_child(0).material_override.albedo_color=Color(SWATCHES[jacket])
@@ -133,12 +146,17 @@ func _ready():
 func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 	stride+=dt*minf(12,pace*2.8)
 	breathing+=dt*3.7
+	if airborne and walk and not air: landing_bend=.12
+	airborne=air
+	landing_bend=move_toward(landing_bend,0,dt*.46)
 	if walk:
 		support=0
 		braking=0
 		turn=0
 		tuck=0
 		lean=0
+		pull=0
+		slide=0
 		landing=0
 		bend=0
 		fork=0
@@ -154,12 +172,15 @@ func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 	hip+=Vector3(0,.025*chair+.63*surf,.16*chair-.065*surf)
 	hip+=Vector3(-.055*support,.06*braking,.13*braking)*(1-mount)
 	hip.y-=dip+pain*.49+.047*landing+.055*float(air)
-	var fold=-.51*surf-.28*chair+.52+tuck*.24+pitch*.005+landing*.19-.12*bend
+	hip+=Vector3(.09*slide,0,.065*pull)
+	var fold=-.34*pull-.51*surf-.28*chair+.52+tuck*.24+pitch*.005+landing*.19-.12*bend
 	var shoulder=hip+Vector3(side*.13-lean*.13,.56*cos(fold)-.12*pain,-.56*sin(fold)-pain*.25)
 	shoulder+=inertia*(1-mount)
 	shoulder.y+=sin(breathing)*.008
 	if walk:
-		shoulder=hip+Vector3(.032*swing,.54-.16*pain,-.028*pace-.28*pain)
+		hip.y-=landing_bend
+		shoulder=hip+Vector3(.032*swing+.13*pain,.54-.16*pain+.009*sin(breathing),-.028*pace-.28*pain-landing_bend)
+		if air: shoulder.z-=.08
 	var neck=Vector3(0,.371,-.064).rotated(Vector3.RIGHT,-deg_to_rad(pitch)*.68)
 
 	var lines=[[hip,shoulder],[shoulder,shoulder+neck]]
@@ -169,14 +190,17 @@ func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 		var hand=grip.lerp(arm+Vector3(s*.06,-.53,s*swing*.29),mount)
 		if s<0: hand=hand.lerp(arm+Vector3(-.49,.35,.08),salute)
 		hand=hand.lerp(arm+Vector3(s*.62,.1,.04),surf)
-		hand=hand.lerp(shoulder+Vector3(s*.16,.12,-.12),pain)
+		if walk and air: hand=arm+Vector3(.24*s,-.25,-.24)
+		hand=hand.lerp(shoulder+Vector3(s*.16,.2,-.07),gesture)
+		hand=hand.lerp(shoulder+Vector3(s*.16,.21 if s<0 else -.19,-.13),pain)
 		var elbow=joint(arm,hand,Vector3(s*.55,-1,.65),.34)
 		var foot=Vector3(s*.25,.36,-.49).lerp(Vector3(s*.14,.07,-s*swing*.35),mount)
 		if s<0: foot=foot.lerp(Vector3(-.34,.075+dip,-.41),support*(1-mount))
 		foot=foot.lerp(hip+Vector3(.89*s,-.13,-.15),wings)
 		foot=foot.lerp(Vector3(s*.32,1.03,-1.06),chair)
 		foot=foot.lerp(Vector3(s*.09,.963,-.37+s*.157),surf)
-		if s==1: foot.y+=rise*1.03
+		if s==step_side: foot.y+=rise*1.03
+		if slide*s>0: foot+=Vector3(.18*slide,-.18*absf(slide),-.35*absf(slide))
 		if air and walk: foot.y+=.24
 		foot.y+=max(0.0,cos(stride)*s)*abs(swing)*.24*mount
 		var thigh=hip+Vector3(.12*s,0,0)

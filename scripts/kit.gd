@@ -7,6 +7,8 @@ const SKIN=["b8724f","75402c","d89a72","925336"]
 var skin=[]
 var shell=[]
 var panels=[]
+var helmet_root=Node3D.new()
+var hair
 var shield
 var sleeves=[]
 var trim=[]
@@ -56,21 +58,23 @@ func face(head):
 		eyes.append(Art.part(head,Vector3(x-.003,.012,-.117),Vector3(.005,.005,.002),TRIM,2))
 		Art.part(head,Vector3(x,.033,-.108),Vector3(.065,.014,.014),"231922",2).rotation.z=s*.11
 		skin.append(Art.part(head,Vector3(.11*s,-.021,.001),Vector3(.032,.066,.036),SKIN[0],2))
-		side_cover(head,s)
+		side_cover(helmet_root,s)
 	skin.append(Art.part(head,Vector3(0,-.013,-.115),Vector3(.031,.066,.036),SKIN[0],2))
 	skin.append(Art.part(head,Vector3(0,-.038,-.125),Vector3(.042,.023,.031),SKIN[0],2))
 	Art.part(head,Vector3(0,-.071,-.114),Vector3(.066,.014,.012),"793d32",2)
 	Art.part(head,Vector3(0,-.067,-.121),Vector3(.054,.004,.004),"42231d",2)
 	Art.part(head,Vector3(0,-.108,-.087),Vector3(.074,.048,.05),"332323",2)
 	# Jet helmet, liner, pivot caps and a movable sun visor.
-	var dome=Art.part(head,Vector3.ZERO,Vector3.ONE,"ff6028")
+	head.add_child(helmet_root)
+	hair=Art.part(head,Vector3(0,.098,.012),Vector3(.231,.16,.239),"281f22",2)
+	var dome=Art.part(helmet_root,Vector3.ZERO,Vector3.ONE,"ff6028")
 	profile(dome,[[.056,.151,.153,.002],[.095,.146,.16,.006],[.14,.122,.14,.007],[.17,.078,.097,.012],[.186,.01,.024,.012]])
 	shell.append(dome)
-	shell.append(Art.part(head,Vector3(0,-.004,.086),Vector3(.29,.29,.175),"ff6028",2))
-	Art.part(head,Vector3(0,.059,-.072),Vector3(.285,.025,.196),DARK,2)
-	Art.part(head,Vector3(0,.097,-.146),Vector3(.095,.022,.017),DARK,2)
+	shell.append(Art.part(helmet_root,Vector3(0,-.004,.086),Vector3(.29,.29,.175),"ff6028",2))
+	Art.part(helmet_root,Vector3(0,.059,-.072),Vector3(.285,.025,.196),DARK,2)
+	Art.part(helmet_root,Vector3(0,.097,-.146),Vector3(.095,.022,.017),DARK,2)
 	shield=Node3D.new()
-	head.add_child(shield)
+	helmet_root.add_child(shield)
 	front=Art.part(shield,Vector3(0,.005,-.126),Vector3(.29,.15,.11),"152a43",2)
 	front.material_override.metallic=.56
 	front.material_override.roughness=.15
@@ -144,4 +148,6 @@ func tint(r):
 	for n in skin: n.material_override.albedo_color=Color(SKIN[r.complexion])
 	for n in shell: n.material_override.albedo_color=Color(r.SWATCHES[r.helmet])
 	for n in panels: n.material_override.albedo_color=Color(r.SWATCHES[r.jacket])
+	helmet_root.visible=r.worn
+	hair.visible=not r.worn
 	shield.visible=r.closed

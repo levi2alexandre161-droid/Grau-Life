@@ -73,7 +73,7 @@ func finish(g,landed):
 	model=g.garage.model
 	paint=g.garage.paint
 	rims=g.garage.rims
-	for key in ["helmet","jacket","pants","shoes","complexion","closed"]:
+	for key in ["helmet","jacket","pants","shoes","complexion","closed","worn"]:
 		outfit.set_value("pilot",key,g.rider.get(key))
 
 func begin(g):

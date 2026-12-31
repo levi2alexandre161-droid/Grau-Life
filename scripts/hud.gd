@@ -14,6 +14,8 @@ var page="Grau Life"
 var touch=DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
 var stick=true
 var factor=1.0
+var stick_walk=false
+var pose_menu=false
 var fingers={}
 var look_id=-2
 var look_origin=Vector2.ZERO
@@ -34,7 +36,7 @@ const INK=Color("101929ed")
 const MINT=Color("43f7cb")
 const WHITE=Color("f4f8ff")
 const ORANGE=Color("ff6535")
-const LABEL={"clutch":"EMBR.","rear":"TRÁS","gas":"GÁS","brake":"FREIO","left":"◀","right":"▶","lift":"GRAU","back":"Puxa","front":"Baixa","reset":"R","cam":"C","pause":"II","bounce":"Mola","trick":"Pose","mount":"Moto","jump":"Pulo","sprint":"Corre","stick":""}
+const LABEL={"helmet_toggle":"Cap.","gate":"Portão","poses":"Lista","clutch":"EMBR.","rear":"TRÁS","gas":"GÁS","brake":"FREIO","left":"◀","right":"▶","lift":"GRAU","back":"Puxa","front":"Baixa","reset":"R","cam":"C","pause":"II","bounce":"Mola","trick":"Pose","mount":"Moto","jump":"Pulo","sprint":"Corre","stick":""}
 
 func _ready():
 	process_mode=Node.PROCESS_MODE_ALWAYS
@@ -56,6 +58,7 @@ func apply_quality():
 	game.camera.far=[410,300,175][quality]
 
 func open(next):
+	pose_menu=false
 	look_id=-2
 	game.cockpit.aim=Vector2.ZERO
 	if page=="Piloto": game.camera.fov=65
@@ -101,6 +104,9 @@ func _process(dt):
 	if page=="Replay": game.replay.update(game,dt)
 	reveal=minf(1,reveal+dt*4.2)
 	if page=="": fx_time+=dt
+	if stick_walk and game.state not in [game.State.WALK,game.State.RUN,game.State.JUMP]:
+		for id in fingers.keys():
+			if fingers[id]=="stick": release(id)
 	for key in buttons:
 		press_anim[key]=move_toward(press_anim.get(key,0.0),float(key in fingers.values()),dt*13)
 	if page in ["Garagem","Piloto","Oficina"]:
@@ -136,12 +142,19 @@ func layout():
 	var w=size.x
 	var h=size.y
 	var positions={"clutch":Vector2(446,h-103),"rear":Vector2(446,h-234),"gas":Vector2(w-81,h-93),"brake":Vector2(w-211,h-90),"lift":Vector2(w-124,h-270),"trick":Vector2(w-289,h-251),"bounce":Vector2(w-359,h-89),"mount":Vector2(w-419,h-249),"back":Vector2(314,h-98),"front":Vector2(314,h-234),"cam":Vector2(w-163,64),"reset":Vector2(w-265,64),"pause":Vector2(w-60,64),"jump":Vector2(w-289,h-251),"sprint":Vector2(w-124,h-270)}
+	if page!="Editar":
+		if game.state in [game.State.WALK,game.State.RUN]:
+			positions.helmet_toggle=Vector2(w-420,h-98)
+			if game.city.workshop.near_gate(game): positions.gate=Vector2(w-563,h-98)
+		if game.riding() and game.pitch>3: positions.poses=Vector2(w-125,h-409)
 	if stick: positions.stick=Vector2(143,h-169)
 	else:
 		positions.left=Vector2(75,h-155)
 		positions.right=Vector2(201,h-155)
 	for a in positions:
 		if page!="Editar":
+			if game.state in [game.State.PAIN,game.State.FALL,game.State.RAGDOLL,game.State.RISE] and a not in ["pause","reset","mount"]: continue
+			if a=="mount" and not game.riding() and not game.homes.inside and not game.near_bike() and game.state!=game.State.PAIN: continue
 			if a=="mount" and (game.school.active or game.avenue.active or (game.riding() and game.speed>.4)): continue
 			if a in ["back","front","trick"] and game.pitch<3 and a not in fingers.values(): continue
 			if game.riding() and a in ["jump","sprint"]: continue
@@ -160,7 +173,7 @@ func _draw():
 	if page!="" and page!="Editar":
 		draw_rect(Rect2(Vector2.ZERO,size),Color("08122768"))
 		panel(Rect2(46,40,500,size.y-80),INK,26)
-		label(Vector2(90,99),"G L    /    B E T A     1 2",18,MINT)
+		label(Vector2(90,99),"G L    /    B E T A     1 3",18,MINT)
 		label(Vector2(86,175),page.to_upper(),42 if page=="Configurações" else 49)
 		if page in ["Escola","Boletim"]:
 			school_panel()
@@ -169,6 +182,7 @@ func _draw():
 			career_panel()
 			return
 		if page=="Grau Life":
+			action("Pátio","Começar a pé   /   Sul",Rect2(585,185,300,54),true)
 			action("Escola","Escola de grau",Rect2(864,52,285,54),true)
 		if page in ["Pausa","Grau Life"] and not game.replay.clip.is_empty():
 			action("Replay","Rever último grau",Rect2(585,119,270,54),true)
@@ -322,26 +336,32 @@ func _draw():
 			label(Vector2(138,332),game.group.info,17,MINT,true)
 		trip()
 		var x=size.x*.5
-		panel(Rect2(x-223,22,446,110),Color("091528e5"),22)
-		draw_line(Vector2(x-105,40),Vector2(x-105,111),Color("455363"),2)
-		for tick in 9:
-			var col=ORANGE if tick>=7 else MINT
-			draw_rect(Rect2(x-201+tick*10,77,7,4),col if game.ride.rpm/game.ride.LIMIT[game.garage.model]*9>tick else Color("586376"))
-		label(Vector2(x-202,68),"%03d"%roundi(game.speed*3.6),39)
-		label(Vector2(x-198,101),"KM/H  %dª"%(game.ride.gear+1),15,MINT)
-		label(Vector2(x-87,64),"%.1f°    %.2f s    %d pts"%[game.pitch,game.timer,int(game.points)],21)
-		draw_rect(Rect2(x-86,87,280,10),Color("495464"))
-		draw_rect(Rect2(x-86,87,280*game.pitch/game.fall_angle,10),MINT if game.pitch<68 else ORANGE)
-		draw_rect(Rect2(x-86+280*49/game.fall_angle,82,280*10/game.fall_angle,20),Color("43f7cb65"))
-		draw_rect(Rect2(x-86+280*54/game.fall_angle,83,3,18),WHITE)
-		var cursor=x-86+280*minf(1,game.pitch/game.fall_angle)
-		draw_circle(Vector2(cursor,92),7,WHITE)
-		if game.riding() and game.timer==0:
-			label(Vector2(x+50,119),"RL   %d°"%game.ride.rl if game.ride.rl>2 else "%d RPM   •   %s"%[game.ride.rpm,"CORTE" if game.ride.cut else ("EMBREAGEM" if game.ride.clutch>.1 else game.garage.MODELS[game.garage.model])],15,MINT,true)
-		if game.timer>0:
-			for i in game.POSES.size():
-				draw_circle(Vector2(x-191+i*13,116),5,MINT if game.combo.has(i) else Color("445973"))
-			label(Vector2(x+52,121),"%d m     ×%.1f     %s"%[int(game.distance),game.multiplier,game.POSES[game.style]],16,MINT if game.balanced() else WHITE,true)
+		if game.riding():
+			panel(Rect2(x-223,22,446,110),Color("091528e5"),22)
+			draw_line(Vector2(x-105,40),Vector2(x-105,111),Color("455363"),2)
+			for tick in 9:
+				var col=ORANGE if tick>=7 else MINT
+				draw_rect(Rect2(x-201+tick*10,77,7,4),col if game.ride.rpm/game.ride.LIMIT[game.garage.model]*9>tick else Color("586376"))
+			label(Vector2(x-202,68),"%03d"%roundi(game.speed*3.6),39)
+			label(Vector2(x-198,101),"KM/H  %dª"%(game.ride.gear+1),15,MINT)
+			label(Vector2(x-87,64),"%.1f°    %.2f s    %d pts"%[game.pitch,game.timer,int(game.points)],21)
+			draw_rect(Rect2(x-86,87,280,10),Color("495464"))
+			draw_rect(Rect2(x-86,87,280*game.pitch/game.fall_angle,10),MINT if game.pitch<68 else ORANGE)
+			draw_rect(Rect2(x-86+280*49/game.fall_angle,82,280*10/game.fall_angle,20),Color("43f7cb65"))
+			draw_rect(Rect2(x-86+280*54/game.fall_angle,83,3,18),WHITE)
+			var cursor=x-86+280*minf(1,game.pitch/game.fall_angle)
+			draw_circle(Vector2(cursor,92),7,WHITE)
+			if game.riding() and game.timer==0:
+				label(Vector2(x+50,119),"RL   %d°"%game.ride.rl if game.ride.rl>2 else "%d RPM   •   %s"%[game.ride.rpm,"CORTE" if game.ride.cut else ("EMBREAGEM" if game.ride.clutch>.1 else game.garage.MODELS[game.garage.model])],15,MINT,true)
+			if game.timer>0:
+				for i in game.POSES.size():
+					draw_circle(Vector2(x-191+i*13,116),5,MINT if game.combo.has(i) else Color("445973"))
+				label(Vector2(x+52,121),"%d m     ×%.1f     %s"%[int(game.distance),game.multiplier,game.POSES[game.style]],16,MINT if game.balanced() else WHITE,true)
+		elif game.state in [game.State.WALK,game.State.RUN,game.State.JUMP]:
+			panel(Rect2(x-164,24,328,56),INK)
+			var activity="Correndo" if game.state==game.State.RUN else "A pé"
+			var hat="Tirar" if game.rider.worn else "Pôr"
+			label(Vector2(x,61),activity+"   /   "+hat+" capacete [K]",20,MINT,true)
 		var line=""
 		if game.riding() and game.speed==0: line="Segure Grau" if touch else "Segure Espaço"
 		if game.sparks.emitting: line="Raspão!  +195/s"
@@ -355,7 +375,19 @@ func _draw():
 			line=game.stunt_note
 			if game.riding() and game.timer==0 and not game.replay.clip.is_empty() and not game.avenue.active and not game.school.active:
 				action("Rever","Rever   [V]",Rect2(x+169,146,138,50))
-		if game.state==game.State.PAIN and game.elapsed>.62: line="R  •  Levantar"
+		if not game.riding(): line=""
+		if game.near_bike(): line="F  •  Montar"
+		if game.city.workshop.near_gate(game):
+			line=["G  •  Abrir portão","Abrindo…","G  •  Fechar portão","Fechando…"][game.city.workshop.stage]
+			if game.city.workshop.stage==2 and game.city.workshop.blocked(game): line="Libere a passagem"
+		if game.state==game.State.PAIN and game.elapsed>.62: line="F  •  A pé    R  •  Moto"
+		if not game.riding() or game.pitch<3: pose_menu=false
+		for i in game.POSES.size():
+			var key="pose_"+str(i)
+			menu.erase(key)
+			if pose_menu:
+				var pos=Vector2(x-399+i*114,210)
+				action(key,game.POSES[i],Rect2(pos,Vector2(109,54)),i==game.style)
 		if line:
 			panel(Rect2(x-154,146,308,50),INK)
 			label(Vector2(x,179),line,23,MINT,true)
@@ -413,7 +445,9 @@ func control_button(a,pos,radius):
 		draw_polyline(PackedVector2Array([center+Vector2(-9*s,-18),center+Vector2(10*s,0),center+Vector2(-9*s,18)]),fg,5,true)
 	else:
 		var title=LABEL[a]
+		if a=="mount" and game.state==game.State.PAIN: title="A pé"
 		if game.homes.inside and a=="mount": title="Sair"
+		if a=="gate" and game.city.workshop.stage==2: title="Fechar"
 		if not game.riding() and a in ["gas","brake"]: title="Anda" if a=="gas" else "Volta"
 		if a=="lift":
 			for i in 2:
@@ -475,6 +509,11 @@ func map():
 		var marker=Vector2(delta.x,delta.z)*1.2
 		if absf(marker.x)<86 and absf(marker.y)<86:
 			draw_circle(origin+marker,4,ORANGE)
+	for marker in [game.city.workshop.DOOR,game.bike.position]:
+		if marker==game.bike.position and game.riding(): continue
+		var d=marker-game.focus()
+		var point=Vector2(d.x,d.z)*1.2
+		if point.length()<85: draw_circle(origin+point,6,Color("ff547e") if marker==game.bike.position else Color("ffdf62"))
 	var yaw=game.bike.rotation.y if game.riding() else game.rider.rotation.y
 	var triangle=PackedVector2Array()
 	for pt in [Vector2(0,-16),Vector2(11,11),Vector2(0,6),Vector2(-11,11)]:
@@ -483,6 +522,12 @@ func map():
 
 var previous="Grau Life"
 func select(title):
+	if title.begins_with("pose_"):
+		if game.choose_pose(int(title.right(1))): pose_menu=false
+		else:
+			game.stunt_note="Estabilize o grau"
+			game.note_time=1
+		return
 	if page in ["Grau Life","Pausa","Boletim"]: previous=page
 	if title.begins_with("Aula "): game.school.start(int(title.right(1)))
 	if page=="Garagem" and title=="Oficina": previous="Garagem"
@@ -496,6 +541,7 @@ func select(title):
 		game.cockpit.configure(game,int(title.right(1)),0 if title.begins_with("preset") else (1 if title.begins_with("inc") else -1))
 	career_action(title)
 	match title.split("  ")[0]:
+		"Pátio": game.city.workshop.start(game)
 		"Escola": open("Escola")
 		"Repetir aula": game.school.start(game.school.lesson)
 		"Próxima aula": game.school.start((game.school.lesson+1)%4)
@@ -614,6 +660,9 @@ func release(id):
 	origins.erase(id)
 	if a=="lift": trim=0
 	if a=="stick":
+		for direction in ["gas","brake"]:
+			if direction not in fingers.values() and stick_walk: Input.action_release(direction)
+		stick_walk=false
 		knob=Vector2.ZERO
 		Input.action_release("left")
 		Input.action_release("right")
@@ -625,6 +674,7 @@ func _notification(what):
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
+		if page=="" and e.is_action_pressed("poses"): pose_menu=!pose_menu
 		if e.is_action_pressed("replay") and page=="" and not game.school.active and game.riding() and game.timer==0 and not game.replay.clip.is_empty():
 			select("Rever")
 			return
@@ -684,6 +734,9 @@ func _input(e):
 			if page=="Editar":
 				drag=a
 				return
+			if a=="poses":
+				pose_menu=!pose_menu
+				return
 			if a=="pause":
 				open("Pausa")
 				return
@@ -692,7 +745,7 @@ func _input(e):
 			if a=="lift": game.request_lift()
 			if a!="stick": Input.action_press(a)
 			break
-		if page=="" and look_id==-2 and not fingers.has(id) and game.first and game.riding():
+		if page=="" and look_id==-2 and not fingers.has(id) and (game.riding() or game.state in [game.State.WALK,game.State.RUN,game.State.JUMP]):
 			look_id=id
 			look_origin=p
 	if drag!="": custom[drag]=p/size
@@ -701,6 +754,13 @@ func _input(e):
 		trim=signf(travel)*clampf((absf(travel)-.16)/1.12,0,1)
 	if fingers.get(id)=="stick" and buttons.has("stick"):
 		knob=((p-buttons.stick[0])/buttons.stick[1]).limit_length(1)
+		if game.state in [game.State.WALK,game.State.RUN,game.State.JUMP]:
+			stick_walk=true
+			for sign_y in [-1,1]:
+				var key="gas" if sign_y<0 else "brake"
+				if key in fingers.values(): continue
+				if knob.y*sign_y>.12: Input.action_press(key,absf(knob.y))
+				else: Input.action_release(key)
 		for s in [-1,1]:
 			var a="left" if s<0 else "right"
 			if knob.x*s>.09: Input.action_press(a,pow((absf(knob.x)-.09)/.91,1.28))
