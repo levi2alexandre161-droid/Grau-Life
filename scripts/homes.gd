@@ -34,6 +34,7 @@ func setup(g):
 		sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 		sign.font_size=65
 		sign.pixel_size=.009
+		sign.visibility_range_begin=10
 		sign.visibility_range_end=56
 		sign.position=p+Vector3.UP*3.4
 		sign.text=NAMES[i]

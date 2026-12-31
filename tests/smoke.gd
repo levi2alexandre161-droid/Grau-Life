@@ -300,13 +300,14 @@ func run():
 		if g.bike.position.z+98 < g.speed*g.speed/44.0+1: break
 		await physics_frame
 	await press("brake",130)
-	check(c.deliveries==1 and c.route<0 and not c.beacon.visible,"ride first route and stop")
+	check(c.deliveries==1 and homes.markers.visible and c.route<0 and not c.beacon.visible,"ride first route and stop")
 	for i in [1,2]:
 		c.start(i)
+		if homes.markers.visible: errors+=1
 		for spot in c.ROUTES[i]:
 			g.bike.position=spot+Vector3.UP*.015
 			c.tick(.016)
-		check(c.route<0 and c.deliveries==i+1,"delivery sequence "+str(i))
+		check(homes.markers.visible and c.route<0 and c.deliveries==i+1,"delivery sequence "+str(i))
 	c.start(1)
 	c.tick(45)
 	check(c.route<0 and c.deliveries==3,"delivery timeout")

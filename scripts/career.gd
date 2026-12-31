@@ -88,6 +88,7 @@ func landing(meters,poses,score):
 	save()
 
 func cancel():
+	if route>=0: game.homes.markers.show()
 	route=-1
 	beacon.hide()
 	duration=0
@@ -95,6 +96,7 @@ func cancel():
 func start(i):
 	game.restart(false)
 	route=i
+	game.homes.markers.hide()
 	checkpoint=0
 	remaining=LIMIT[i]
 	beacon.position=ROUTES[i][0]
