@@ -192,6 +192,7 @@ func run():
 	check(g.speed==0 and g.lift_locked,"no automatic relaunch after brake")
 	finger(0,"lift",false)
 	await frames(2)
+	g.restart(false) # Testar a partida pelo teclado na mesma posição do toque.
 	Input.action_press("lift")
 	await frames(80)
 	check(g.pitch>30 and g.speed>8,"keyboard lift alone")

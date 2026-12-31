@@ -32,6 +32,7 @@ func _ready():
 			var h = .16*cos(k*.28)
 			box(Vector3(0,h/2,z+k*.26),Vector3(11,h,.26),"ffc145" if k%2 else "202639")
 	street_details()
+	skyline()
 	var batch = MultiMeshInstance3D.new()
 	var m = MultiMesh.new()
 	m.transform_format = MultiMesh.TRANSFORM_3D
@@ -56,16 +57,16 @@ func _ready():
 	e.sky=Sky.new()
 	e.sky.sky_material=ProceduralSkyMaterial.new()
 	e.sky.sky_material.sky_top_color=Color("2870e0")
-	e.sky.sky_material.sky_horizon_color=Color("a3dffe")
-	e.sky.sky_material.ground_horizon_color=Color("a3dffe")
+	e.sky.sky_material.sky_horizon_color=Color("98c8ed")
+	e.sky.sky_material.ground_horizon_color=Color("98c8ed")
 	e.sky.sky_material.ground_bottom_color=Color("7694af")
-	e.fog_light_color=Color("a3dffe")
+	e.fog_light_color=Color("98c8ed")
 	e.fog_sky_affect=0
 	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color=Color("d8ebff")
 	e.ambient_light_energy=.47
 	e.fog_enabled=true
-	e.fog_density=.003
+	e.fog_density=.0042
 	world.environment=e
 	add_child(world)
 
@@ -133,7 +134,7 @@ func update_light():
 	var height=cos(phase*TAU)
 	var night=1-smoothstep(-.46,.08,height)
 	var sunset=1-smoothstep(.02,.58,absf(height))
-	var horizon=Color("a3dffe").lerp(Color("ff9759"),sunset).lerp(Color("374271"),night)
+	var horizon=Color("98c8ed").lerp(Color("ff9759"),sunset).lerp(Color("374271"),night)
 	var sky=e.sky.sky_material
 	sky.sky_top_color=Color("2870e0").lerp(Color("853c78"),sunset).lerp(Color("08102e"),night)
 	sky.sky_horizon_color=horizon
@@ -141,10 +142,46 @@ func update_light():
 	sky.ground_bottom_color=horizon.darkened(.35)
 	e.fog_light_color=horizon
 	e.ambient_light_color=Color("d8ebff").lerp(Color("92aaed"),night)
-	e.ambient_light_energy=.47-.12*night
+	e.ambient_light_energy=.39-.04*night
 	sun.light_color=Color.WHITE.lerp(Color("ffab6e"),sunset).lerp(Color("939bf0"),night)
-	sun.light_energy=.77-.56*night
+	sun.light_energy=.62-.41*night
 	sun.rotation_degrees.x=-19-29*absf(height)
 	bulbs.visible=height<.24
 	lamp.visible=night>.05
 	lamp.light_energy=night*3
+
+func skyline():
+	# Group distant geometry with the street furniture in one MultiMesh.
+	var rng=RandomNumberGenerator.new()
+	rng.seed=275
+	for i in 64:
+		var angle=i*TAU/64
+		var center=Vector3(cos(angle),0,sin(angle))*rng.randf_range(213,254)
+		var height=rng.randf_range(17,55)
+		var tint=["536785","547484","64799a","867882"][i%4]
+		box(center+Vector3.UP*height*.5,Vector3(16,height,16),tint)
+		box(center+Vector3.UP*height,Vector3(12,3,12),"385469")
+		for floor_index in range(6,int(height),5):
+			box(center+Vector3.UP*floor_index,Vector3(16.15,1.75,16.15),"324560")
+	for road in [-66,0,66]:
+		for s in [-1,1]:
+			for d in [-112,-89,-44,-22,22,44,89,112]:
+				var p=Vector3(road+7.55*s,0,d)
+				box(p+Vector3.UP*2.2,Vector3(.25,4.4,.25),"604e48")
+				for k in 3:
+					box(p+Vector3(.2*sin(d+k),3.15+k*.82,.26*cos(d+k)),Vector3(1.74-k*.26,1.2,1.9-k*.25),["116850","218560","56a866"][k])
+			for d in [-99,-33,33,99]:
+				box(Vector3(road+6.03*s,.018,d),Vector3(.11,.012,45),"e9ede2")
+				box(Vector3(d,.018,road+6.03*s),Vector3(45,.012,.11),"e9ede2")
+	for i in 3:
+		var p=Vector3(5.91,3.6,[-74,-8,58][i])
+		box(p,Vector3(2.85,.78,.12),"112e43")
+		box(p+Vector3(1.24,-1.75,0),Vector3(.09,3.6,.12),"253446")
+		var sign=Label3D.new()
+		add_child(sign)
+		sign.position=p+Vector3(0,0,.075)
+		sign.text=["NORTE   ↑","CENTRO   ↑","VILA   /   01"][i]
+		sign.font_size=58
+		sign.pixel_size=.006
+		sign.outline_size=0
+		sign.visibility_range_end=72

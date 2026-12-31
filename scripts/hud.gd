@@ -10,6 +10,12 @@ var menu={}
 var drag=""
 var custom={}
 var knob=Vector2.ZERO
+var origins={}
+var trim=0.0
+var press_anim={}
+var fx_time=0.0
+var cached_styles={}
+
 const INK=Color("101929ed")
 const MINT=Color("43f7cb")
 const WHITE=Color("f4f8ff")
@@ -30,6 +36,7 @@ func _ready():
 
 func open(next):
 	for id in fingers.keys(): release(id)
+	drag=""
 	if page in ["Garagem","Piloto","Oficina"] and next not in ["Garagem","Piloto","Oficina"]:
 		game.rider.visible=true
 		game.showroom()
@@ -46,6 +53,9 @@ func open(next):
 var angle=.31
 func _process(dt):
 	alert_time-=dt
+	if page=="": fx_time+=dt
+	for key in buttons:
+		press_anim[key]=move_toward(press_anim.get(key,0.0),float(key in fingers.values()),dt*13)
 	if page in ["Garagem","Piloto","Oficina"]:
 		angle+=dt*.28
 		var center=game.SPAWN+Vector3(0,1.02 if page=="Piloto" else .65,-.73)
@@ -56,10 +66,13 @@ func _process(dt):
 	queue_redraw()
 
 func panel(rect,color,radius=16):
-	var style=StyleBoxFlat.new()
-	style.bg_color=color
-	style.set_corner_radius_all(radius)
-	draw_style_box(style,rect)
+	var key=Vector2i(color.to_rgba32(),radius)
+	if not cached_styles.has(key):
+		var style=StyleBoxFlat.new()
+		style.bg_color=color
+		style.set_corner_radius_all(radius)
+		cached_styles[key]=style
+	draw_style_box(cached_styles[key],rect)
 
 func label(p,msg,height=22,color=WHITE,center=false):
 	var font=ThemeDB.fallback_font
@@ -70,18 +83,19 @@ func layout():
 	buttons.clear()
 	var w=size.x
 	var h=size.y
-	var positions={"gas":Vector2(w-81,h-93),"brake":Vector2(w-219,h-76),"lift":Vector2(w-111,h-258),"trick":Vector2(w-257,h-228),"bounce":Vector2(w-378,h-99),"mount":Vector2(w-397,h-245),"back":Vector2(318,h-107),"front":Vector2(318,h-243),"cam":Vector2(w-163,64),"reset":Vector2(w-265,64),"pause":Vector2(w-60,64),"jump":Vector2(w-257,h-228),"sprint":Vector2(w-111,h-258)}
+	var positions={"gas":Vector2(w-81,h-93),"brake":Vector2(w-211,h-90),"lift":Vector2(w-124,h-270),"trick":Vector2(w-289,h-251),"bounce":Vector2(w-359,h-89),"mount":Vector2(w-419,h-249),"back":Vector2(314,h-98),"front":Vector2(314,h-234),"cam":Vector2(w-163,64),"reset":Vector2(w-265,64),"pause":Vector2(w-60,64),"jump":Vector2(w-289,h-251),"sprint":Vector2(w-124,h-270)}
 	if stick: positions.stick=Vector2(143,h-169)
 	else:
 		positions.left=Vector2(75,h-155)
 		positions.right=Vector2(201,h-155)
 	for a in positions:
 		if page!="Editar":
-			if game.avenue.active and a=="mount": continue
+			if a=="mount" and (game.avenue.active or (game.riding() and game.speed>.4)): continue
+			if a in ["back","front","trick"] and game.pitch<3 and a not in fingers.values(): continue
 			if game.riding() and a in ["jump","sprint"]: continue
 			if not game.riding() and a in ["trick","lift","bounce","front","back"]: continue
 		elif a in ["jump","sprint"]: continue
-		var radius=(95 if a=="stick" else (69 if a in ["lift","gas","sprint"] else (39 if a in ["pause","reset","cam"] else 49)))*factor
+		var radius={"stick":103,"lift":74,"gas":62,"brake":56,"sprint":68,"cam":40,"reset":40,"pause":40}.get(a,52)*factor
 		var key={"jump":"trick","sprint":"lift"}.get(a,a)
 		var pos=custom[key]*size if custom.has(key) else positions[a]
 		buttons[a]=[pos.clamp(Vector2.ONE*radius,size-Vector2.ONE*radius),radius]
@@ -91,7 +105,7 @@ func _draw():
 	if page!="" and page!="Editar":
 		draw_rect(Rect2(Vector2.ZERO,size),Color("08122768"))
 		panel(Rect2(46,40,500,size.y-80),INK,26)
-		label(Vector2(90,99),"G L    /    B E T A     0 6",18,MINT)
+		label(Vector2(90,99),"G L    /    B E T A     0 7",18,MINT)
 		label(Vector2(86,175),page.to_upper(),42 if page=="Configurações" else 49)
 		if page in ["Missões","Casas","Oficina"]:
 			career_panel()
@@ -181,20 +195,32 @@ func _draw():
 			label(Vector2(590,size.y-40),"Low_poly City v2  •  Riyan  /  CC BY 4.0",16)
 		return
 	if page=="Editar":
+		menu["Padrão"]=Rect2(size.x/2-115,125,230,50)
+		panel(menu["Padrão"],INK)
+		label(Vector2(size.x/2,159),"Restaurar posições",20,WHITE,true)
 		menu["Salvar"]=Rect2(size.x/2-100,35,200,66)
 		panel(menu.Salvar,MINT)
 		label(Vector2(size.x/2,77),"Salvar",25,INK,true)
 	else:
+		draw_motion()
 		trip()
 		var x=size.x*.5
-		panel(Rect2(x-223,22,446,110),INK)
+		panel(Rect2(x-223,22,446,110),Color("091528e5"),22)
+		draw_line(Vector2(x-105,40),Vector2(x-105,111),Color("455363"),2)
+		for tick in 9:
+			var col=ORANGE if tick>=7 else MINT
+			draw_rect(Rect2(x-201+tick*10,77,7,4),col if game.speed/game.max_speed*9>tick else Color("586376"))
 		label(Vector2(x-202,68),"%03d"%roundi(game.speed*3.6),39)
-		label(Vector2(x-198,99),"KM/H",16,MINT)
+		label(Vector2(x-198,101),"KM/H",16,MINT)
 		label(Vector2(x-87,64),"%.1f°    %.2f s    %d pts"%[game.pitch,game.timer,int(game.points)],21)
 		draw_rect(Rect2(x-86,87,280,10),Color("495464"))
 		draw_rect(Rect2(x-86,87,280*game.pitch/game.fall_angle,10),MINT if game.pitch<68 else ORANGE)
 		draw_rect(Rect2(x-86+280*49/game.fall_angle,82,280*10/game.fall_angle,20),Color("43f7cb65"))
 		draw_rect(Rect2(x-86+280*54/game.fall_angle,83,3,18),WHITE)
+		var cursor=x-86+280*minf(1,game.pitch/game.fall_angle)
+		draw_circle(Vector2(cursor,92),7,WHITE)
+		if game.riding() and game.timer==0:
+			label(Vector2(x+50,119),"ACELERAÇÃO AUTOMÁTICA" if game.lift_pulse>0 else game.garage.MODELS[game.garage.model].to_upper(),15,MINT,true)
 		if game.timer>0:
 			for i in game.POSES.size():
 				draw_circle(Vector2(x-191+i*17,116),5,MINT if game.combo.has(i) else Color("445973"))
@@ -212,16 +238,68 @@ func _draw():
 			label(Vector2(x,179),line,23,MINT,true)
 	if touch or page=="Editar":
 		for a in buttons:
-			var p=buttons[a][0]
-			var r=buttons[a][1]
-			draw_circle(p,r,ORANGE if a=="lift" else (MINT if a in fingers.values() else Color("101929ad")))
-			draw_arc(p,r,0,TAU,40,WHITE,2,true)
-			if a=="stick": draw_circle(p+knob*r*.59,r*.38,MINT)
-			else:
-				var title=LABEL[a]
-				if game.homes.inside and a=="mount": title="Sair"
-				if not game.riding() and a in ["gas","brake"]: title="Anda" if a=="gas" else "Volta"
-				label(p+Vector2(0,7),title,roundi(19*factor),INK if a in fingers.values() else WHITE,true)
+			control_button(a,buttons[a][0],buttons[a][1])
+
+func draw_motion():
+	if not game.riding(): return
+	var strength=clampf((game.speed-21)/20,0,1)
+	if strength>.01:
+		for i in 18:
+			var t=fposmod(fx_time*2+i*.618,1)
+			var origin=size*.5+Vector2(0,size.y*.06)
+			var ray=Vector2((1 if i%2 else -1)*size.x*.62,sin(i*9.7)*size.y*.64)
+			var start=origin+ray*(.58+t*.39)
+			draw_line(start,start+ray*(.04+strength*.065),Color(1,1,1,.24*strength*sin(PI*t)),1.8,true)
+	if game.ride.impact>.4:
+		draw_rect(Rect2(Vector2.ZERO,size),Color(1,.89,.65,(game.ride.impact-.4)*.105))
+
+func control_button(a,pos,radius):
+	var amount=press_anim.get(a,0.0)
+	var r=radius*(1-.085*amount)
+	var accent=ORANGE if a=="lift" else (Color("ff696c") if a=="brake" else MINT)
+	var bg=Color("0a1529ce").lerp(accent,amount)
+	var fg=INK if amount>.55 else WHITE
+	var center=pos+Vector2.DOWN*amount*4
+	if a=="stick":
+		draw_circle(pos,r,Color("0a142878"))
+		draw_arc(pos,r,0,TAU,48,Color("c0ddf6a0"),2,true)
+		for s in [-1,1]:
+			draw_polyline(PackedVector2Array([pos+Vector2(.63*s,-.13)*r,pos+Vector2(.78*s,0)*r,pos+Vector2(.63*s,.13)*r]),WHITE,3,true)
+		var handle=pos+knob*r*.59
+		draw_circle(handle,r*.375,INK)
+		draw_circle(handle,r*.32,MINT)
+		draw_circle(handle,r*.15,Color("17c8a8"))
+		return
+	if a=="lift":
+		bg=ORANGE.lerp(Color("ffba56"),amount)
+		fg=INK
+	draw_circle(center+Vector2.DOWN*5,r,Color("05102880"))
+	draw_circle(center,r,bg)
+	draw_arc(center,r,0,TAU,52,Color("d5edffb0"),2,true)
+	if a in ["gas","brake","lift","sprint","jump"]:
+		draw_arc(center,r-6,PI*.99,PI*2.01,28,accent if a!="lift" else WHITE,4,true)
+	if a=="pause":
+		for x in [-8,8]: draw_rect(Rect2(center+Vector2(x-3,-12),Vector2(6,24)),fg)
+	elif a=="cam":
+		panel(Rect2(center-Vector2(18,12),Vector2(36,24)),fg,5)
+		draw_circle(center,9,bg)
+		draw_circle(center,5,fg)
+		draw_rect(Rect2(center-Vector2(8,16),Vector2(16,5)),fg)
+	elif a in ["left","right"]:
+		var s=-1 if a=="left" else 1
+		draw_polyline(PackedVector2Array([center+Vector2(-9*s,-18),center+Vector2(10*s,0),center+Vector2(-9*s,18)]),fg,5,true)
+	else:
+		var title=LABEL[a]
+		if game.homes.inside and a=="mount": title="Sair"
+		if not game.riding() and a in ["gas","brake"]: title="Anda" if a=="gas" else "Volta"
+		if a=="lift":
+			for i in 2:
+				var p=center+Vector2.UP*r*(.27+i*.14)
+				draw_polyline(PackedVector2Array([p+Vector2(-.18,.08)*r,p,p+Vector2(.18,.08)*r]),fg,3,true)
+			label(center+Vector2.DOWN*r*.22,title,roundi(24*factor),fg,true)
+			if amount>.1: draw_circle(center+Vector2(r*1.09,-trim*r*.76),6,WHITE)
+		else:
+			label(center+Vector2.DOWN*7,title.to_upper(),roundi(18*factor),fg,true)
 
 func street_offsets():
 	var pos=game.focus()
@@ -326,6 +404,7 @@ func select(title):
 		"Posicionar botões":
 			touch=true
 			open("Editar")
+		"Padrão": custom.clear()
 		"Salvar": open("Configurações")
 	menu.clear()
 	game.settings.set_value("ui","stick",stick)
@@ -339,11 +418,17 @@ func release(id):
 	if not fingers.has(id): return
 	var a=fingers[id]
 	fingers.erase(id)
+	origins.erase(id)
+	if a=="lift": trim=0
 	if a=="stick":
 		knob=Vector2.ZERO
 		Input.action_release("left")
 		Input.action_release("right")
 	elif a not in fingers.values(): Input.action_release(a)
+
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and page=="":
+		open("Pausa")
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -382,15 +467,19 @@ func _input(e):
 				open("Pausa")
 				return
 			fingers[id]=a
+			origins[id]=p
 			if a=="lift": game.request_lift()
 			if a!="stick": Input.action_press(a)
 			break
 	if drag!="": custom[drag]=p/size
-	if fingers.get(id)=="stick":
+	if fingers.get(id)=="lift" and buttons.has("lift"):
+		var travel=(origins[id].y-p.y)/buttons.lift[1]
+		trim=signf(travel)*clampf((absf(travel)-.16)/1.12,0,1)
+	if fingers.get(id)=="stick" and buttons.has("stick"):
 		knob=((p-buttons.stick[0])/buttons.stick[1]).limit_length(1)
 		for s in [-1,1]:
 			var a="left" if s<0 else "right"
-			if knob.x*s>.09: Input.action_press(a,absf(knob.x))
+			if knob.x*s>.09: Input.action_press(a,pow((absf(knob.x)-.09)/.91,1.28))
 			else: Input.action_release(a)
 
 var alert=""

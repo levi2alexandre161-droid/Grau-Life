@@ -5,6 +5,31 @@ var limbs = []
 var bodies = []
 var joints = []
 var stride = 0.0
+var turn=0.0
+var tuck=0.0
+var lean=0.0
+var fork=0.0
+var landing=0.0
+var breathing=0.0
+var bend=0.0
+var tips={}
+
+func follow(g,dt):
+	var response=1-exp(-dt*9)
+	turn=lerpf(turn,g.ride.yaw_rate*.17,response)
+	tuck=lerpf(tuck,clampf(g.speed/42+g.load_shift*.26,0,1),response)
+	lean=lerpf(lean,g.ride.roll,response)
+	fork=g.ride.fork_angle
+	landing=lerpf(landing,g.ride.impact,1-exp(-dt*21))
+	bend=lerpf(bend,clampf(g.load_shift,-1,1),response)
+
+# The joint lies in the plane formed by the endpoint and the bend pole.
+func joint(a,b,pole,length):
+	var axis=(b-a).normalized()
+	var outward=pole.slide(axis).normalized()
+	var reach_sq=a.distance_squared_to(b)*.25
+	return (a+b)*.5+outward*sqrt(maxf(.001,length*length-reach_sq))
+
 var stand = 0.0
 var side = 0.0
 var blend = 1.0
@@ -40,43 +65,73 @@ func _ready():
 		if i==0:
 			Art.part(n,Vector3(0,.16,0),Vector3(.4,.15,.3),"00dbc0",1)
 
+		if i in [3,5,7,9]:
+			var shoe=i in [5,9]
+			var tip=Node3D.new()
+			n.add_child(tip)
+			tips[i]=tip
+			Art.part(tip,Vector3(0,0,-.05 if shoe else 0),Vector3(.15,.128,.28 if shoe else .17),"131928",2)
+			if shoe: Art.part(tip,Vector3(0,-.047,-.05),Vector3(.14,.035,.25),"dce6eb")
+		if i==1:
+			Art.part(n,Vector3(0,-.086,-.115),Vector3(.265,.08,.14),"141b2b",2)
+			Art.part(n,Vector3(0,.035,-.184),Vector3(.21,.019,.015),"54dced")
+
 func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
-	stride+=dt*pace*2.2
+	stride+=dt*minf(12,pace*2.8)
+	breathing+=dt*3.7
+	if walk:
+		turn=0
+		tuck=0
+		lean=0
+		landing=0
+		bend=0
+		fork=0
 	salute=move_toward(salute,float(style==3),dt*3.8)
 	wings=move_toward(wings,float(style==4),dt*3.8)
 	stand=move_toward(stand,float(style==1),dt*3)
 	side=move_toward(side,float(style==2),dt*3)
 	var swing=sin(stride)*min(1.0,pace*.4)
 	var rise=sin(mount*PI)
-	var hip=Vector3(.17*side,.94+.26*stand+.18*rise,-.4).lerp(Vector3(0,.87+.04*abs(swing),0),mount)
-	hip.y-=dip+pain*.49
-	var shoulder=hip+Vector3(side*.15,.49-.12*pain,-.28*(1-mount)-pitch*.002-pain*.25)
-	var lines=[[hip,shoulder],[shoulder,shoulder+Vector3(0,.34,-.08)]]
+	var hip=Vector3(.14*side-.058*lean,.945+.21*stand+.18*rise,-.4-.065*stand+.055*bend).lerp(Vector3(0,.87+.04*abs(swing),0),mount)
+	hip.y-=dip+pain*.49+.047*landing+.055*float(air)
+	var fold=.52+tuck*.24+pitch*.005+landing*.19-.12*bend
+	var shoulder=hip+Vector3(side*.13-lean*.13,.56*cos(fold)-.12*pain,-.56*sin(fold)-pain*.25)
+	shoulder.y+=sin(breathing)*.008
+	if walk:
+		shoulder=hip+Vector3(.032*swing,.54-.16*pain,-.028*pace-.28*pain)
+	var neck=Vector3(0,.325,-.064).rotated(Vector3.RIGHT,-deg_to_rad(pitch)*.68)
+
+	var lines=[[hip,shoulder],[shoulder,shoulder+neck]]
 	for s in [-1,1]:
 		var arm=shoulder+Vector3(s*.17,0,0)
-		var hand=Vector3(s*.33,1.05,-1.14).lerp(arm+Vector3(s*.06,-.53,s*swing*.29),mount)
+		var grip=Vector3(0,1.05,-1.14)+Vector3(s*.33,0,0).rotated(Vector3.UP,fork)
+		var hand=grip.lerp(arm+Vector3(s*.06,-.53,s*swing*.29),mount)
 		if s<0: hand=hand.lerp(arm+Vector3(-.49,.35,.08),salute)
 		hand=hand.lerp(shoulder+Vector3(s*.16,.12,-.12),pain)
-		var elbow=arm.lerp(hand,.5)+Vector3(s*.07,-.09,.1)
-		var foot=Vector3(s*.25,.36,-.49).lerp(Vector3(s*.14,.065,-s*swing*.35),mount)
+		var elbow=joint(arm,hand,Vector3(s*.55,-1,.65),.34)
+		var foot=Vector3(s*.25,.36,-.49).lerp(Vector3(s*.14,.07,-s*swing*.35),mount)
 		foot=foot.lerp(hip+Vector3(.89*s,-.13,-.15),wings)
 		if s==1: foot.y+=rise*1.03
 		if air and walk: foot.y+=.24
 		foot.y+=max(0.0,cos(stride)*s)*abs(swing)*.24*mount
 		var thigh=hip+Vector3(.12*s,0,0)
-		var knee=thigh.lerp(foot,.5)+Vector3(s*.09,0,-.33+.23*mount+.17*stand+.22*wings)
+		var knee=joint(thigh,foot,Vector3(s*(.42-.31*mount),0,-1),.425)
 		lines.append_array([[arm,elbow],[elbow,hand],[thigh,knee],[knee,foot]])
 	blend=minf(1,blend+dt*3)
 	for i in lines.size():
 		var a=lines[i][0]
 		var b=lines[i][1]
 		var basis=Basis(Quaternion(Vector3.UP,(b-a).normalized()))
+		if i==1:
+			basis=Basis(Vector3.UP,turn)*Basis(Vector3.RIGHT,-deg_to_rad(pitch)*.77)*Basis(Vector3.BACK,-lean*.48)
 		var target=Transform3D(basis,(a+b)*.5)
 		set_bone_global_pose(i,get_bone_global_pose(i).interpolate_with(target,blend))
-		for m in limbs[i].get_children():
-			if m==limbs[i].get_child(0): m.scale.y=a.distance_to(b)+.04
-			elif i==1: m.scale.y=.15
-			else: m.scale.y=.08
+		limbs[i].get_child(0).scale.y=a.distance_to(b)+.04
+		if i==1: limbs[i].get_child(1).scale.y=.15
+		if i==0: limbs[i].get_child(1).scale.y=.08
+		if tips.has(i):
+			tips[i].position=Vector3.UP*a.distance_to(b)*.5
+			tips[i].basis=basis.inverse()
 
 func crash(world,impulse):
 	for i in limbs.size():

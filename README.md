@@ -1,6 +1,12 @@
-# Grau Life • Beta 06
+# Grau Life • Beta 07
 
 Simulador urbano em terceira e primeira pessoa, em GDScript para Godot **4.7.2 Standard**. A raiz do repositório já é a pasta do projeto. Importe `project.godot` no gerenciador, espere a importação e use F5. Escolha **Jogar** ou Enter. Não há dependências de plugins, login ou serviços externos.
+
+## Pilotagem da Beta 07
+
+Segure **Grau** para acelerar e empinar. Com o mesmo dedo, arraste para cima para puxar mais ou para baixo para baixar a frente. Volte ao centro para deixar a assistência equilibrar. Os comandos de pose e ajuste aparecem durante o grau. Para engatar a ré, pare, solte o freio e aperte novamente.
+
+A resposta do motor e dos freios é gradual. Aderência lateral e inclinação limitam as curvas em velocidade. A roda dianteira gira livre no ar e o garfo comprime no pouso. O piloto acompanha o guidão, as curvas e a transferência de peso. A câmera antecipa a curva. A cidade original recebeu sinalização e prédios ao fundo.
 
 ## Carreira
 
@@ -43,7 +49,7 @@ Durante o grau, use **Pose** ou **T** para alternar entre Sentado, Em pé, Later
 
 ## Trânsito
 
-Seis carros seguem um circuito de mão única nas avenidas externas do passeio livre. O minimapa mostra os carros em laranja. Use Cidade → Trânsito para ligar ou desligar. O ajuste é salvo e o Desafio da Avenida sempre fica sem trânsito. Carros param quando encontram o jogador à frente. O impacto leva em conta a velocidade relativa e a direção do contato. Se um carro ocupar o último ponto de recuperação, o jogo volta à largada. A simulação usa uma rota fixa, sem ultrapassagens ou navegação por toda a cidade.
+Doze carros percorrem dois circuitos em sentidos opostos nas avenidas externas do passeio livre. O minimapa mostra os carros em laranja. Use Cidade → Trânsito para ligar ou desligar. O ajuste é salvo e o Desafio da Avenida sempre fica sem trânsito. Carros param quando encontram o jogador à frente. O impacto leva em conta a velocidade relativa e a direção do contato. Se um carro ocupar o último ponto de recuperação, o jogo volta à largada. A simulação usa uma rota fixa, sem ultrapassagens ou navegação por toda a cidade.
 
 ## Cidade e exploração
 
@@ -104,6 +110,8 @@ Use os templates da mesma versão e siga a [documentação Android](https://docs
 
 Após importar, execute `godot --headless --fixed-fps 60 --script tests/smoke.gd` com perfil de teste, pois jogar a sequência grava recordes. Em Linux use um perfil temporário com `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/smoke.gd`. O teste também altera a carreira, os imóveis, as pinturas e medalhas. Use um perfil novo e descartável. Verifique o código de saída, as 96 linhas PASS e ausência de erros.
 
-Executado no Godot 4.7.2 em Linux: importação, execução da cena, 96 verificações de spawn, câmeras, molejo, descer, deslocamento a pé, pulo, montar, dois toques simulados, deslocamento do minimapa, rodas, cinco poses, freio/pontos, curva, lombada, ragdoll, repouso, recuperação, travessia central e impacto, segunda recuperação e pausa. A Beta 06 inclui 21 verificações de pagamentos, peças, saldo, imóveis, interiores e entregas. Além das 96 verificações, o teste de direção percorre Reta, Bairro e Circuito com aceleração, curvas e frenagem simuladas, com trânsito desativado. Para reproduzir em Linux use `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/routes.gd`. A Beta 05 acrescenta 15 verificações da personalização, das novas poses, das sequências e do trânsito, incluindo colisão com carro e recuperação. A Beta 04 adiciona 22 verificações de comando único, soltura e frenagem, iluminação, posições das nove medalhas, progresso, recorde de distância e desbloqueio da pintura. Seis verificações cobrem a garagem, troca de modelos, cores, gravação e retorno ao jogo. Nove verificações cobrem a distância, os controles, a tela da prova, os arcos e dados da amostra de áudio, slalom e multiplicador, pouso e recorde, reinício, passagem sem grau, queda e volta ao passeio livre. Exportação release e teste visual no Chromium com WebGL 2 por software, menu, Jogar e W + Espaço. Não medimos desempenho real em celular, não testamos APK nem todas as esquinas, poses e combinações de tela.
+Para repetir os testes de dinâmica use `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/handling.gd`. São 15 verificações, incluindo os sentidos do trânsito, aceleração, curva, ajuste por toque, roda livre, pouso, suspensão e ré. A lógica de pilotagem está em `scripts/dynamics.gd`.
+
+Executado no Godot 4.7.2 em Linux: importação, execução da cena, 96 verificações de spawn, câmeras, molejo, descer, deslocamento a pé, pulo, montar, dois toques simulados, deslocamento do minimapa, rodas, cinco poses, freio/pontos, curva, lombada, ragdoll, repouso, recuperação, travessia central e impacto, segunda recuperação e pausa. A Beta 06 inclui 21 verificações de pagamentos, peças, saldo, imóveis, interiores e entregas. Além das 96 verificações, o teste de direção percorre Reta, Bairro e Circuito com aceleração, curvas e frenagem simuladas, com trânsito desativado. Para reproduzir em Linux use `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/routes.gd`. A Beta 05 acrescenta 15 verificações da personalização, das novas poses, das sequências e do trânsito, incluindo colisão com carro e recuperação. A Beta 04 adiciona 22 verificações de comando único, soltura e frenagem, iluminação, posições das nove medalhas, progresso, recorde de distância e desbloqueio da pintura. Seis verificações cobrem a garagem, troca de modelos, cores, gravação e retorno ao jogo. Nove verificações cobrem a distância, os controles, a tela da prova, os arcos e dados da amostra de áudio, slalom e multiplicador, pouso e recorde, reinício, passagem sem grau, queda e volta ao passeio livre. Exportação release e teste visual no Chromium com WebGL 2 por software, menu e controles por toque simulado. Não medimos desempenho real em celular, não testamos APK nem todas as esquinas, poses e combinações de tela.
 
 Física assistida com corpo cinemático, suspensão visual de duas molas e altura analítica das lombadas. O colisor permanece estável durante o grau. O piloto é estilizado e as juntas simplificadas podem produzir interseções nas transições. O retorno após a reação reposiciona no último trecho seguro. Colisores conservadores podem bloquear partes livres dos lotes. O mapa é esquemático. A conversão do material pelo importador pode alterar o brilho original.

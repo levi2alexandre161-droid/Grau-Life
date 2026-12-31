@@ -20,6 +20,8 @@ var wheels
 var first=false
 var state=State.RIDE
 var elapsed=0.0
+const Ride=preload("res://scripts/dynamics.gd")
+var ride=Ride.new()
 var speed=0.0
 var steer=0.0
 var pitch=0.0
@@ -198,6 +200,10 @@ func crash():
 	omega=0
 
 func recover():
+	ride=Ride.new()
+	frame.position.y=0
+	frame.rotation.x=0
+	for wheel in wheels: wheel.position.y=.32
 	load_shift=0
 	cancel_lift()
 	if traffic.occupied(safe):
@@ -316,56 +322,27 @@ func drive(dt):
 	var auto_lift=not lift_locked and (lift_pulse>0 or Input.is_action_pressed("lift"))
 	lift_pulse=maxf(0,lift_pulse-dt)
 	throttle=0 if brake>0 else maxf(float(auto_lift),Input.get_action_strength("gas"))
-	var gas=throttle
-	steer=move_toward(steer,Input.get_axis("left","right"),dt*4)
-	# Aerodynamic drag and weight transfer. Upgrades are shared by the fleet.
-	var drive_force=garage.ACCEL[garage.model]*(1.15 if career.has(0) else 1.0)
-	var brake_force=17.0*(1.22 if career.has(1) else 1.0)
-	var ratio=speed/max_speed
-	var accel=gas*(drive_force-6*ratio)-1.45-2*ratio*ratio-brake_force*brake
-	load_shift=lerpf(load_shift,clampf(accel/17,-1,1),1-exp(-dt*9))
-	speed=clampf(speed+dt*accel,0,max_speed)
-	# A walking-speed back-up frees the front wheel at dead ends.
-	if brake and speed==0 and not Input.is_action_pressed("gas") and not lift_locked and pitch==0 and not avenue.active:
-		bike.move_and_collide(bike.basis.z*dt*1.45)
-	if avenue.active: speed=minf(speed,19)
-	var old_yaw=bike.rotation.y
-	if avenue.active:
-		# Short taps change lanes. Letting go straightens the bike.
-		bike.rotation.y=lerp_angle(old_yaw,-steer*.28*minf(speed*.25,1),1-exp(-dt*7))
-	else:
-		bike.rotation.y-=steer*dt*garage.TURN[garage.model]*minf(speed*.45,2.35/(1+speed*.052))*(1-pitch*.006)
-	if not clear_at(bike.position,bike_shape): bike.rotation.y=old_yaw
-	var motion=-bike.basis.z*speed*dt
+	ride.advance(self,dt,throttle,brake)
+	var actual_velocity=ride.steer_bike(self,dt,Input.get_axis("left","right"))
+	var motion=actual_velocity*dt
 	var hit=bike.move_and_collide(motion)
 	if hit:
-		var impact=traffic.impact(hit,-bike.basis.z*speed)
+		var impact=traffic.impact(hit,actual_velocity)
 		if impact>impact_limit:
 			crash()
 			return
 		bike.move_and_collide(hit.get_remainder().slide(hit.get_normal()))
 		speed=maxf(0,speed-impact)
-		if speed<.2 and gas:
+		if speed<.2 and throttle:
 			bike.move_and_collide(hit.get_normal()*.05)
 	if speed>2 and pitch==0 and absf(steer)<.15 and not hit and clear_at(bike.position-bike.basis.z*3,bike_shape):
 		safe=bike.position
 		safe_yaw=bike.rotation.y
-	var lift=float(auto_lift and speed>3)
-	var balance=Input.get_axis("front","back")
-	var target=lift*(37+20*gas)+balance*29-38*brake
-	if speed<3 or (pitch==0 and lift==0): target=0
-	if brake: target=-38*brake if pitch>0 else 0
-	if pitch>44 and lift: target+=(pitch-54)*.32+sin(timer*3.1)*2.2+absf(steer)*4
-	omega+=((target-pitch)*10-omega*5.8)*dt
-	pitch+=omega*dt
+	ride.wheelie(self,dt,auto_lift and speed>3,clampf(Input.get_axis("front","back")+hud.trim,-1,1),brake)
 	if pitch>=fall_angle or (pitch>67 and absf(steer)>.94 and speed>25):
 		crash()
 		return
-	if pitch<=.3 and omega<=0:
-		if pitch>0: spring_speed.x+=minf(1.3,-omega*.018)
-		pitch=0
-		omega=0
-		finish()
+	if pitch==0 and timer>0: finish()
 	if pitch>4 or (pitch>0 and timer>0):
 		if timer==0:
 			points=0
@@ -381,31 +358,22 @@ func drive(dt):
 		if speed<7 or pitch<26: style=0
 		count_pose(dt)
 	state=State.TRICK if style else (State.WHEELIE if pitch>0 else State.RIDE)
-	pivot.rotation=Vector3(deg_to_rad(pitch),0,-steer*minf(.42,speed*.035)-rider.side*.12)
+	pivot.basis=Basis(Vector3.BACK,ride.roll-rider.side*.12)*Basis(Vector3.RIGHT,deg_to_rad(pitch))
 	pivot.position=Vector3.UP*.32-pivot.basis.y*.32
-	suspension(dt,brake,gas)
+	ride.suspension(self,dt)
 	place_rider(dt,0)
 
 func bump(p):
 	if absf(p.x)>5.5: return 0.0
 	return .16*cos(minf(PI/2,absf(absf(p.z)-33)*1.08))
 
-func suspension(dt,brake,gas):
-	var road=Vector2(bump(bike.position-bike.basis.z*1.46) if pitch<4 else 0,bump(bike.position))
-	var load=Vector2(-.046,.036)*load_shift+Vector2(.02*brake,.01*gas)+road*.55
-	if Input.is_action_pressed("bounce"): load+=Vector2.ONE*pump_strength
-	spring_speed+=((load-compression)*spring-spring_speed*damping*(1.35 if career.has(2) else 1.0))*dt
-	compression=(compression+spring_speed*dt).clamp(Vector2(-.03,-.03),Vector2(.14,.14))
-	for i in 2:
-		wheels[i].position.y=.32+road[1-i]
-		wheels[i].rotate_x(-speed*dt/.32)
-	var offset=road-compression
-	frame.position.y=offset.y
-	frame.rotation.x=(offset.x-offset.y)/1.46
-
 func place_rider(dt,t):
+	rider.follow(self,dt)
 	rider.global_transform=frame.global_transform
-	if t>0: rider.position=rider.position.lerp(exit_pos,t)
+	if t>0:
+		rider.position=rider.position.lerp(exit_pos,t)
+		rider.position.y+=sin(t*PI)*.085
+		rider.rotate_y(-signf((exit_pos-bike.position).dot(bike.basis.x))*sin(PI*t)*.34)
 	rider.pose(dt,false,0,false,t,style,pitch,compression.y*.35,0)
 
 func walk(dt):
@@ -432,10 +400,13 @@ func focus():
 	return bike.position
 
 func update_camera(dt):
-	camera.fov=lerpf(camera.fov,70+speed*.24,1-exp(-dt*4))
+	camera.fov=lerpf(camera.fov,65+speed*.34,1-exp(-dt*4))
 	var basis=bike.basis if riding() else rider.basis
 	var target=focus()+Vector3.UP*(1.17+pitch*.007 if riding() else .85)
-	var desired=target+basis.z*(4.05+speed*.041)+Vector3.UP*1.28+basis.x*pitch*.031
+	var desired=target+basis.z*(3.85+speed*.022)+Vector3.UP*1.08+basis.x*pitch*.032
+	if riding():
+		target+=basis.x*(-ride.yaw_rate*.34)+Vector3.UP*(ride.body_height.y*.24-ride.impact*.064)
+		desired+=Vector3.UP*ride.impact*.12
 	var fp=first and (riding() or state in [State.WALK,State.RUN,State.JUMP])
 	rider.limbs[1].visible=not fp
 	if fp:
@@ -443,9 +414,11 @@ func update_camera(dt):
 		target=desired-basis.z*6-Vector3.UP*.65
 		cam_pos=desired
 	else:
-		cam_pos=cam_pos.lerp(desired,1-exp(-dt*8))
+		cam_pos=cam_pos.lerp(desired,1-exp(-dt*11))
+		if riding(): cam_pos-=basis.z*speed*dt*.68
 	var ray=PhysicsRayQueryParameters3D.create(target,cam_pos,1)
 	if fp: ray.from=focus()+Vector3.UP*1.25
 	var hit=get_world_3d().direct_space_state.intersect_ray(ray)
 	camera.position=hit.position+hit.normal*.18 if hit else cam_pos
 	if camera.position.distance_to(target)>.02: camera.look_at(target)
+	if riding(): camera.rotate_object_local(Vector3.BACK,ride.roll*(.34 if fp else .065))

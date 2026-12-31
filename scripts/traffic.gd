@@ -7,6 +7,21 @@ var cars=[]
 var travel=[]
 var game
 var velocity=[]
+var pace=[]
+var tails=[]
+const INNER=120.0+PI*1.5
+
+func lane(i):
+	if i<COLORS.size(): return route(travel[i])
+	var meters=INNER*4-travel[i]
+	var segment=floori(meters/INNER)%4
+	var d=fposmod(meters,INNER)
+	var turn=maxf(0,d-120)/3
+	var p=Vector3(63,0,60-d)
+	if d>120: p=Vector3(60+3*cos(turn),0,-60-3*sin(turn))
+	var corner=Basis(Vector3.UP,segment*PI*.5)
+	return Transform3D(corner*Basis(Vector3.UP,turn+PI),corner*p)
+
 
 # Straight links and quarter circles with tangent joins, parameterized in metres.
 func route(meters):
@@ -21,17 +36,24 @@ func route(meters):
 func setup(owner_game):
 	game=owner_game
 	enabled=game.settings.get_value("city","traffic",true)
-	for i in COLORS.size():
+	for i in COLORS.size()*2:
+		var lamps=[]
+		var paint=COLORS[(i+int(i/6)*3)%COLORS.size()]
 		var car=StaticBody3D.new()
 		add_child(car)
 		car.collision_layer=0
 		car.collision_mask=0
 		car.hide()
 		Art.collider(car,Vector3(0,.77,0),Vector3(1.86,1.5,4.04))
-		Art.part(car,Vector3(0,.63,0),Vector3(1.87,.65,4.04),COLORS[i])
-		var length=2.0 if i%2==0 else 2.7
+		Art.part(car,Vector3(0,.63,0),Vector3(1.87,.65,4.04),paint)
+		var length=[1.87,2.64,2.2][i%3]
+		Art.part(car,Vector3(0,.55,-2.028),Vector3(1.1,.22,.06),"141d2a")
+		if i%3==1:
+			Art.part(car,Vector3(0,1.63,.16),Vector3(1.34,.26,1.95),"31394b")
+		if i%3==2:
+			Art.part(car,Vector3(0,1.04,1.78),Vector3(1.88,.1,.37),"151c2b")
 		Art.part(car,Vector3(0,1.18,.18),Vector3(1.68,.59,length),"1a3148")
-		Art.part(car,Vector3(0,1.48,.18),Vector3(1.75,.12,length),COLORS[i])
+		Art.part(car,Vector3(0,1.48,.18),Vector3(1.75,.12,length),paint)
 		for side in [-1,1]:
 			Art.part(car,Vector3(side*.845,1.18,.16),Vector3(.06,.55,.14),"121929")
 			for axle in [-1,1]:
@@ -39,10 +61,14 @@ func setup(owner_game):
 				wheel.rotation.z=PI/2
 				var light=Art.part(car,Vector3(side*.61,.73,axle*2.03),Vector3(.49,.16,.055),"fff5be" if axle<0 else "ff2434")
 				light.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+				if axle>0: lamps.append(light)
+		tails.append(lamps)
 		cars.append(car)
-		travel.append(15.0+i*SIDE*4/COLORS.size())
+		var span=SIDE if i<COLORS.size() else INNER
+		travel.append(15.0+(i%6)*span*4/6)
+		pace.append(8.5)
 		velocity.append(Vector3.ZERO)
-		car.transform=route(travel[i])
+		car.transform=lane(i)
 	refresh()
 
 func near_player(p,radius):
@@ -73,14 +99,25 @@ func tick(dt):
 			car.show()
 			car.collision_layer=1
 		var forward=-car.basis.z
-		var next=cars[(i+1)%cars.size()]
-		var stop=near_player(car.position+forward*2.4,3.35) or car.position.distance_to(next.position)<6
-		velocity[i]=Vector3.ZERO
-		if not stop:
-			travel[i]=fposmod(travel[i]+dt*8.5,SIDE*4)
-			var before=car.position
-			car.transform=route(travel[i])
-			velocity[i]=(car.position-before)/dt
+		var span=SIDE if i<6 else INNER
+		var next=cars[(i+1)%6+(0 if i<6 else 6)]
+		var gap=car.position.distance_to(next.position)
+		var d=fposmod(travel[i],span)
+		var corner=d>111 if i<6 else d<span-109
+		var limit=(6.5 if i<6 else 4.5) if corner else 9.5+i%3
+		limit=minf(limit,sqrt(8*maxf(gap-6,0)))
+		for ahead in [13,9,5]:
+			if near_player(car.position+forward*ahead,3.1):
+				limit=minf(limit,float(ahead-5))
+		var stopping=limit<pace[i]-.05 or limit<1
+		pace[i]=move_toward(pace[i],limit,dt*(7 if stopping else 2.8))
+		if near_player(car.position+forward*2.4,3.35) or gap<5.5: pace[i]=0
+		for light in tails[i]:
+			light.material_override.albedo_color=Color("ff7662" if stopping else "a31126")
+		var before=car.position
+		travel[i]=fposmod(travel[i]+dt*pace[i],span*4)
+		car.transform=lane(i)
+		velocity[i]=(car.position-before)/dt
 
 func impact(hit,bike_velocity):
 	var idx=cars.find(hit.get_collider())
