@@ -17,6 +17,7 @@ var pivot=Node3D.new()
 var camera=Camera3D.new()
 var frame
 var wheels
+var cockpit=preload("res://scripts/cockpit.gd").new()
 var first=false
 var state=State.RIDE
 var elapsed=0.0
@@ -153,8 +154,10 @@ func _ready():
 	walker_shape.disabled=true
 	bike.position=SPAWN
 	bike.add_child(pivot)
+	cockpit.load_options(settings)
 	garage.load_selection(settings)
 	garage.equip(self)
+	rider.detailed=true
 	add_child(rider)
 	rider.outfit(settings)
 	add_child(traffic)
@@ -227,6 +230,7 @@ func crash():
 	omega=0
 
 func recover():
+	rider.reset_body()
 	replay.recording=false
 	ride=Ride.new()
 	frame.position.y=0
@@ -461,7 +465,10 @@ func update_camera(dt):
 	cam_turn=lerpf(cam_turn,clampf(ride.yaw_rate,-1,1) if riding() else 0.0,response)
 	cam_dip=lerpf(cam_dip,ride.body_height.y*.35-ride.impact*.055 if riding() else 0.0,response)
 
-	camera.fov=lerpf(camera.fov,65+speed*.34,1-exp(-dt*4))
+	var onboard=first and riding()
+	var lens=cockpit.width+speed*.14 if onboard else 65+speed*.34
+	camera.fov=lerpf(camera.fov,lens,1-exp(-dt*10))
+	if riding(): cockpit.tick(self)
 	var basis=bike.basis if riding() else rider.basis
 	var target=focus()+Vector3.UP*(1.17+pitch*.007 if riding() else .85)
 	var desired=target+basis.z*(3.85+speed*.022)+Vector3.UP*1.08+basis.x*pitch*.032
@@ -470,7 +477,13 @@ func update_camera(dt):
 		desired+=Vector3.UP*ride.impact*.12
 	var fp=first and (riding() or state in [State.WALK,State.RUN,State.JUMP])
 	rider.limbs[1].visible=not fp
-	if fp:
+	for sleeve in rider.kit.sleeves: sleeve.visible=onboard and rider.surf<.1
+	for index in [0,2,4,5,6,8,9]: rider.limbs[index].visible=not onboard
+	if onboard:
+		desired=cockpit.position_eye(self,dt)
+		target=desired+cockpit.sight(self)*6
+		cam_pos=desired
+	elif fp:
 		desired=rider.global_transform*rider.get_bone_global_pose(1).origin-basis.z*.2
 		target=desired-basis.z*6-Vector3.UP*.65-basis.x*cam_turn*.82
 		if riding(): desired.y+=cam_dip
@@ -483,4 +496,4 @@ func update_camera(dt):
 	var hit=get_world_3d().direct_space_state.intersect_ray(ray)
 	camera.position=hit.position+hit.normal*.18 if hit else cam_pos
 	if camera.position.distance_to(target)>.02: camera.look_at(target)
-	if riding(): camera.rotate_object_local(Vector3.BACK,ride.roll*(.34 if fp else .065))
+	if riding(): camera.rotate_object_local(Vector3.BACK,ride.roll*(cockpit.roll_gain if fp else .065))

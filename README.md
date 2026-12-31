@@ -1,6 +1,15 @@
-# Grau Life • Beta 11
+# Grau Life • Beta 12
 
 Simulador urbano em terceira e primeira pessoa, em GDScript para Godot **4.7.2 Standard**. A raiz do repositório já é a pasta do projeto. Importe `project.godot` no gerenciador, espere a importação e use F5. Escolha **Jogar** ou Enter. O modo individual dispensa plugins, login e serviços externos.
+
+## Beta 12 • Piloto e primeira pessoa
+
+- Em **Jogar**, pressione **C** ou toque na câmera. Arraste uma área livre da tela com o mouse ou outro dedo para olhar ao redor. Solte para centralizar. No surfe, as mãos soltam o guidão.
+- Em **Pausa → Primeira pessoa**, escolha Rua, Esportiva ou Estável. Ajuste campo de visão, recuo, ângulo vertical, inclinação nas curvas e movimento do corpo. Para ver os ajustes na hora, pause já em primeira pessoa sobre a moto. A configuração fica no perfil local.
+- Em **Garagem → Piloto**, escolha o tom de pele, abra ou feche a viseira e alterne entre rosto e corpo para combinar as cores das roupas.
+- A postura usa uma mola amortecida com transferência de peso, resposta à suspensão e aos pousos. O esqueleto acompanha o guidão, o acelerador e os apoios. Nas quedas, corpos físicos ligados pelas articulações assumem o movimento. O painel da moto mostra velocidade, marcha e giro também no replay.
+- Modelos originais construídos em GDScript. O detalhamento é local e os outros jogadores usam versões simplificadas. Os espelhos são decorativos.
+- Teste específico em Linux com perfil temporário via `XDG_DATA_HOME=$(mktemp -d) godot --headless --fixed-fps 60 --script tests/cockpit.gd`.
 
 ## Beta 11 • Escola de grau
 

@@ -32,6 +32,7 @@ func equip(game):
 	game.frame=parts[0]
 	game.wheels=parts[1]
 	game.max_speed=TOP[model]
+	game.cockpit.build(game.frame,game.wheels,Color(PALETTE[paint]),model)
 	for wheel in game.wheels:
 		if rims>0: wheel.get_child(1).material_override.albedo_color=Color(PALETTE[rims-1])
 	accessories(game.frame,game.career.has(3),game.career.has(4))

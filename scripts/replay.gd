@@ -3,6 +3,7 @@ extends RefCounted
 # Fixed-rate poses, no video capture. Playback owns a separate visual rig.
 const CAPACITY=720
 const Art=preload("res://scripts/art.gd")
+var instrument=preload("res://scripts/cockpit.gd").new()
 const Rider=preload("res://scripts/rider.gd")
 const VIEWS=["Lateral","Frente","Órbita"]
 var tape=[]
@@ -50,7 +51,7 @@ func capture(g):
 	if g.timer>0:
 		run_peak=maxf(run_peak,g.pitch)
 		if g.balanced(): run_balance+=1.0/60
-	tape.append([transforms,g.speed,g.pitch,g.timer,g.style,g.balanced(),g.ride.pressure>.1 or g.ride.rear>.1])
+	tape.append([transforms,g.speed,g.pitch,g.timer,g.style,g.balanced(),g.ride.pressure>.1 or g.ride.rear>.1,g.ride.gear+1,roundi(16*g.ride.rpm/g.ride.LIMIT[g.garage.model]),g.ride.clutch,g.ride.pressure,g.rider.fork,g.rider.wrist])
 	if tape.size()>CAPACITY: tape.pop_front()
 	if tail>0:
 		tail-=1
@@ -72,7 +73,7 @@ func finish(g,landed):
 	model=g.garage.model
 	paint=g.garage.paint
 	rims=g.garage.rims
-	for key in ["helmet","jacket","pants","shoes"]:
+	for key in ["helmet","jacket","pants","shoes","complexion","closed"]:
 		outfit.set_value("pilot",key,g.rider.get(key))
 
 func begin(g):
@@ -85,11 +86,13 @@ func begin(g):
 	pivot=Node3D.new()
 	rig.add_child(pivot)
 	var build=Art.bike(pivot,model,Color(g.garage.PALETTE[paint]))
+	instrument.build(build[0],build[1],Color(g.garage.PALETTE[paint]),model)
 	if rims>0:
 		for wheel in build[1]: wheel.get_child(1).material_override.albedo_color=Color(g.garage.PALETTE[rims-1])
 	g.garage.accessories(build[0],exhaust,neon)
 	nodes=[rig,pivot]+parts(build[0],build[1])
 	pilot=Rider.new()
+	pilot.detailed=true
 	build[0].add_child(pilot)
 	pilot.outfit(outfit)
 	pilot.pose(1,false,0,false,0,0,0,0,0)
@@ -109,6 +112,7 @@ func update(g,dt):
 	if playing: time=minf(clip.size()-1,time+dt*60*rate)
 	if time>=clip.size()-1: playing=false
 	var k=floori(time)
+	instrument.display(roundi(clip[k][1]*3.6),clip[k][7],clip[k][8],clip[k][9],clip[k][10])
 	var a=clip[k][0]
 	var b=clip[mini(k+1,clip.size()-1)][0]
 	nodes[2].get_node("Stop").material_override.albedo_color=Color("ff7060" if clip[k][6] else "cd1036")
@@ -119,6 +123,10 @@ func update(g,dt):
 		# Limb scale lives on the attachment mesh, outside the skeleton.
 		pilot.limbs[i].get_child(0).scale.y=lerpf(a[18+i],b[18+i],time-k)
 		if pilot.tips.has(i): pilot.tips[i].position.y=(pilot.limbs[i].get_child(0).scale.y-.04)*.5
+		if pilot.tips.has(i):
+			pilot.tips[i].basis=t.basis.inverse()
+			if i in [3,7]:
+				pilot.tips[i].basis*=Basis(Vector3.UP,clip[k][11])*Basis(Vector3.RIGHT,-clip[k][12] if i==7 else 0.0)
 	var angle=[1.32,2.8,TAU*time/maxf(1,clip.size()-1)][view]
 	var target=rig.position+Vector3.UP*(.68+.002*clip[k][2])-rig.basis.z*.56
 	var eye=target+rig.basis*Vector3(4.72*sin(angle),.38,4.72*cos(angle))

@@ -15,9 +15,36 @@ var braking=0.0
 var breathing=0.0
 var bend=0.0
 var tips={}
+var detailed=false
+var kit
+var complexion=0
+var closed=false
+var inertia=Vector3.ZERO
+var body_velocity=Vector3.ZERO
+var wrist=0.0
+var previous_impact=0.0
+var anchors=[]
+
+func reset_body():
+	inertia=Vector3.ZERO
+	body_velocity=Vector3.ZERO
+	wrist=0
+	previous_impact=0
+	landing=0
+
 
 func follow(g,dt):
+	# Damped upper body, expressed in the local frame of the motorcycle.
 	var response=1-exp(-dt*9)
+	var drive=g.ride
+	var target=Vector3(-drive.roll*.08,-absf(g.load_shift)*.024,g.load_shift*.085)
+	target.y+=clampf(g.spring_speed.y*.033,-.047,.047)
+	if drive.impact>previous_impact: body_velocity.y-=(drive.impact-previous_impact)*1.65
+	previous_impact=drive.impact
+	var step=minf(dt,.033)
+	body_velocity+=((target-inertia)*119-body_velocity*16)*step
+	inertia=(inertia+body_velocity*step).clamp(Vector3.ONE*-.12,Vector3.ONE*.12)
+	wrist=lerpf(wrist,drive.power*.48,response)
 	turn=lerpf(turn,g.ride.yaw_rate*.24,response)
 	support=move_toward(support,1-smoothstep(.15,2.5,g.speed+g.ride.reverse*3),dt*4.8)
 	braking=lerpf(braking,g.ride.rl/38.0,response)
@@ -49,13 +76,16 @@ var pants=6
 var shoes=6
 
 func outfit(settings):
+	complexion=clampi(settings.get_value("pilot","complexion",0),0,3)
+	closed=settings.get_value("pilot","closed",false)
 	pants=clampi(settings.get_value("pilot","pants",6),0,6)
 	shoes=clampi(settings.get_value("pilot","shoes",6),0,6)
 	for i in [4,5,8,9]: limbs[i].get_child(0).material_override.albedo_color=Color(SWATCHES[pants])
 	for i in [5,9]: tips[i].get_child(0).material_override.albedo_color=Color(SWATCHES[shoes])
 	helmet=clampi(settings.get_value("pilot","helmet",0),0,SWATCHES.size()-1)
 	jacket=clampi(settings.get_value("pilot","jacket",1),0,SWATCHES.size()-1)
-	limbs[1].get_child(0).material_override.albedo_color=Color(SWATCHES[helmet])
+	if kit: kit.tint(self)
+	else: limbs[1].get_child(0).material_override.albedo_color=Color(SWATCHES[helmet])
 	for i in [2,6]: limbs[i].get_child(0).material_override.albedo_color=Color(SWATCHES[jacket])
 	limbs[0].get_child(1).material_override.albedo_color=Color(SWATCHES[jacket])
 	limbs[0].get_child(0).material_override.albedo_color=Color(SWATCHES[jacket]).darkened(.53)
@@ -91,9 +121,14 @@ func _ready():
 			tips[i]=tip
 			Art.part(tip,Vector3(0,0,-.05 if shoe else 0),Vector3(.15,.128,.28 if shoe else .17),"131928",2)
 			if shoe: Art.part(tip,Vector3(0,-.047,-.05),Vector3(.14,.035,.25),"dce6eb")
-		if i==1:
+		if i==1 and not detailed:
 			Art.part(n,Vector3(0,-.086,-.115),Vector3(.265,.08,.14),"141b2b",2)
 			Art.part(n,Vector3(0,.035,-.184),Vector3(.21,.019,.015),"54dced")
+
+	if detailed:
+		kit=preload("res://scripts/kit.gd").new()
+		kit.dress(self)
+		kit.tint(self)
 
 func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 	stride+=dt*minf(12,pace*2.8)
@@ -121,10 +156,11 @@ func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 	hip.y-=dip+pain*.49+.047*landing+.055*float(air)
 	var fold=-.51*surf-.28*chair+.52+tuck*.24+pitch*.005+landing*.19-.12*bend
 	var shoulder=hip+Vector3(side*.13-lean*.13,.56*cos(fold)-.12*pain,-.56*sin(fold)-pain*.25)
+	shoulder+=inertia*(1-mount)
 	shoulder.y+=sin(breathing)*.008
 	if walk:
 		shoulder=hip+Vector3(.032*swing,.54-.16*pain,-.028*pace-.28*pain)
-	var neck=Vector3(0,.325,-.064).rotated(Vector3.RIGHT,-deg_to_rad(pitch)*.68)
+	var neck=Vector3(0,.371,-.064).rotated(Vector3.RIGHT,-deg_to_rad(pitch)*.68)
 
 	var lines=[[hip,shoulder],[shoulder,shoulder+neck]]
 	for s in [-1,1]:
@@ -146,9 +182,11 @@ func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 		var thigh=hip+Vector3(.12*s,0,0)
 		var knee=joint(thigh,foot,Vector3(s*(.42-.31*mount),0,-1),.425)
 		lines.append_array([[arm,elbow],[elbow,hand],[thigh,knee],[knee,foot]])
+	anchors.clear()
 	blend=minf(1,blend+dt*3)
 	for i in lines.size():
 		var a=lines[i][0]
+		anchors.append(a)
 		var b=lines[i][1]
 		var basis=Basis(Quaternion(Vector3.UP,(b-a).normalized()))
 		if i==1:
@@ -161,6 +199,8 @@ func pose(dt,walk,pace,air,mount,style,pitch,dip,pain):
 		if tips.has(i):
 			tips[i].position=Vector3.UP*a.distance_to(b)*.5
 			tips[i].basis=basis.inverse()
+			if i in [3,7] and not walk:
+				tips[i].basis*=Basis(Vector3.UP,fork)*Basis(Vector3.RIGHT,-wrist if i==7 else 0.0)
 
 func crash(world,impulse):
 	for i in limbs.size():
@@ -170,6 +210,7 @@ func crash(world,impulse):
 		b.global_position.y+=.22
 		b.collision_layer=4
 		b.collision_mask=1
+		b.mass=[29.0,5.0,2.6,1.8,8.7,4.4,2.6,1.8,8.7,4.4][i]
 		b.linear_damp=1.7
 		b.angular_damp=3
 		b.continuous_cd=true
@@ -180,7 +221,7 @@ func crash(world,impulse):
 		if i:
 			var pin=PinJoint3D.new()
 			world.add_child(pin)
-			pin.global_position=b.global_position.lerp(bodies[LINKS[i]].global_position,.5)
+			pin.global_position=global_transform*anchors[i]+Vector3.UP*.22
 			pin.node_a=pin.get_path_to(b)
 			pin.node_b=pin.get_path_to(bodies[LINKS[i]])
 			joints.append(pin)

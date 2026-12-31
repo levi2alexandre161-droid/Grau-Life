@@ -15,6 +15,10 @@ var touch=DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
 var stick=true
 var factor=1.0
 var fingers={}
+var look_id=-2
+var look_origin=Vector2.ZERO
+var camera_return=""
+var portrait=true
 var buttons={}
 var menu={}
 var drag=""
@@ -52,6 +56,9 @@ func apply_quality():
 	game.camera.far=[410,300,175][quality]
 
 func open(next):
+	look_id=-2
+	game.cockpit.aim=Vector2.ZERO
+	if page=="Piloto": game.camera.fov=65
 	if page=="Replay" and next!="Replay":
 		scrub=-2
 		game.replay.close(game)
@@ -102,6 +109,11 @@ func _process(dt):
 		var direction=Vector3(cos(angle),0,sin(angle))
 		game.camera.position=center+direction*2.45+Vector3.UP*.62
 		game.camera.look_at(center+direction.cross(Vector3.UP)*.91)
+		if page=="Piloto" and portrait:
+			center=game.rider.global_transform*game.rider.get_bone_global_pose(1).origin
+			game.camera.position=center+Vector3(.28,.04,-.96)
+			game.camera.look_at(center+Vector3(.32,-.1,0))
+			game.camera.fov=46
 
 	queue_redraw()
 
@@ -148,7 +160,7 @@ func _draw():
 	if page!="" and page!="Editar":
 		draw_rect(Rect2(Vector2.ZERO,size),Color("08122768"))
 		panel(Rect2(46,40,500,size.y-80),INK,26)
-		label(Vector2(90,99),"G L    /    B E T A     1 1",18,MINT)
+		label(Vector2(90,99),"G L    /    B E T A     1 2",18,MINT)
 		label(Vector2(86,175),page.to_upper(),42 if page=="Configurações" else 49)
 		if page in ["Escola","Boletim"]:
 			school_panel()
@@ -160,6 +172,19 @@ func _draw():
 			action("Escola","Escola de grau",Rect2(864,52,285,54),true)
 		if page in ["Pausa","Grau Life"] and not game.replay.clip.is_empty():
 			action("Replay","Rever último grau",Rect2(585,119,270,54),true)
+		if page=="Câmera":
+			for i in 5:
+				var y=201+i*68
+				label(Vector2(80,y+34),game.cockpit.TITLES[i],19)
+				action("dec"+str(i),"−",Rect2(310,y,54,50))
+				label(Vector2(403,y+33),game.cockpit.readout(i),18,MINT,true)
+				action("inc"+str(i),"+",Rect2(446,y,54,50))
+			for i in 3:
+				action("preset"+str(i),game.cockpit.NAMES[i],Rect2(74+i*148,550,142,50),true)
+			action("Fechar visão","Voltar",Rect2(74,611,438,49))
+			return
+		if page in ["Configurações","Pausa"]:
+			action("Ajustar visão","Primeira pessoa",Rect2(585,105 if page=="Configurações" else 193,300,56),true)
 		if page=="Configurações":
 			panel(Rect2(580,185,530,178),INK)
 			action("Qualidade","Imagem   /   "+["Nítida","Equilibrada","Leve"][quality],Rect2(610,215,470,56),true)
@@ -223,9 +248,12 @@ func _draw():
 				entries=["Trocar moto","Pintura   "+g.COLORS[g.paint],"Piloto","Oficina","Jogar","Voltar"]
 			"Piloto":
 				var r=game.rider
+				action("Pele","Pele  "+str(r.complexion+1),Rect2(580,size.y-110,154,54))
+				action("Viseira","Abrir viseira" if r.closed else "Fechar viseira",Rect2(745,size.y-110,220,54))
+				action("Retrato","Corpo" if portrait else "Rosto",Rect2(976,size.y-110,161,54))
 				for row in 4:
 					var selected=[r.helmet,r.jacket,r.pants,r.shoes][row]
-					var y=215+row*88
+					var y=210+row*82
 					label(Vector2(90,y),["Capacete","Jaqueta","Calça","Tênis"][row]+"   /   "+r.NAMES[selected],23,MINT)
 					for i in r.SWATCHES.size():
 						var pos=Vector2(113+i*59,y+48)
@@ -464,12 +492,25 @@ func select(title):
 	if title.get_slice(" ",0) in ["helmet","jacket","pants","shoes"] and title.contains(" "):
 		game.settings.set_value("pilot",title.get_slice(" ",0),int(title.get_slice(" ",1)))
 		game.rider.outfit(game.settings)
+	if page=="Câmera" and title!="Fechar visão":
+		game.cockpit.configure(game,int(title.right(1)),0 if title.begins_with("preset") else (1 if title.begins_with("inc") else -1))
 	career_action(title)
 	match title.split("  ")[0]:
 		"Escola": open("Escola")
 		"Repetir aula": game.school.start(game.school.lesson)
 		"Próxima aula": game.school.start((game.school.lesson+1)%4)
 		"Missões","Casas","Oficina": open(title)
+		"Ajustar visão":
+			camera_return=page
+			open("Câmera")
+		"Fechar visão": open(camera_return)
+		"Retrato":
+			portrait=!portrait
+			game.camera.fov=65
+		"Pele","Viseira":
+			if title=="Pele": game.settings.set_value("pilot","complexion",(game.rider.complexion+1)%4)
+			else: game.settings.set_value("pilot","closed",!game.rider.closed)
+			game.rider.outfit(game.settings)
 		"Piloto": open("Piloto")
 		"Trânsito":
 			game.traffic.enabled=!game.traffic.enabled
@@ -599,6 +640,7 @@ func _input(e):
 		elif e.keycode==KEY_ESCAPE and page in ["Resultado","Queda"]: select("Passeio livre")
 		elif e.keycode==KEY_ENTER and page=="Grau Life": select("Jogar")
 		elif e.is_action_pressed("pause") and page=="": open("Pausa")
+		elif e.keycode==KEY_ESCAPE and page=="Câmera": open(camera_return)
 		elif e.keycode==KEY_ESCAPE and page=="Piloto": open("Garagem")
 		elif e.keycode==KEY_ESCAPE and page!="": select("Continuar" if page=="Pausa" else "Voltar")
 		return
@@ -607,6 +649,14 @@ func _input(e):
 	if mouse and e.device==InputEvent.DEVICE_ID_EMULATION: return
 	var id=-1 if mouse else e.index
 	var p=e.position
+	if id==look_id:
+		if e is InputEventMouseMotion or e is InputEventScreenDrag:
+			var delta=(look_origin-p)/size
+			game.cockpit.aim=Vector2(clampf(delta.x*3,-1.35,1.35),clampf(delta.y*2,-.64,.54))
+		elif not e.pressed:
+			look_id=-2
+			game.cockpit.aim=Vector2.ZERO
+		return
 	if page=="Replay":
 		if e is InputEventMouseButton or e is InputEventScreenTouch:
 			if not e.pressed and id==scrub:
@@ -628,8 +678,8 @@ func _input(e):
 				select(title)
 				return
 		if page!="" and page!="Editar": return
-		if not touch: return
 		for a in buttons:
+			if not touch: break
 			if buttons[a][0].distance_to(p)>buttons[a][1]: continue
 			if page=="Editar":
 				drag=a
@@ -642,6 +692,9 @@ func _input(e):
 			if a=="lift": game.request_lift()
 			if a!="stick": Input.action_press(a)
 			break
+		if page=="" and look_id==-2 and not fingers.has(id) and game.first and game.riding():
+			look_id=id
+			look_origin=p
 	if drag!="": custom[drag]=p/size
 	if fingers.get(id)=="lift" and buttons.has("lift"):
 		var travel=(origins[id].y-p.y)/buttons.lift[1]
