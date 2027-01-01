@@ -1,5 +1,7 @@
 extends Node3D
 
+@export var posicao_camera_cabine := Vector3(0.42, 2.48, -2.91)
+
 @onready var truck: Node3D = $Caminhao
 @onready var destino: Node3D = $Entrega
 @onready var sun: DirectionalLight3D = $Sol
@@ -48,6 +50,11 @@ func _ready() -> void:
 	camera.fov = 69
 	camera.near = .08
 	add_cabin()
+	# A cabine original é composta por duas caixas sólidas; use uma camada
+	# própria para que não tapem a visão de dentro da cabine.
+	for node_name in ["@MeshInstance3D@4", "@MeshInstance3D@5"]:
+		var shell := truck.get_node_or_null(NodePath(node_name)) as VisualInstance3D
+		if shell: shell.layers = 2
 	add_sky_details()
 	build_hud()
 	touch_mode = OS.has_feature("android") or OS.has_feature("web_android")
@@ -99,6 +106,7 @@ func add_cabin() -> void:
 	head.material_override = skin
 	truck.add_child(head)
 	head.position = Vector3(.42, 2.38, -2.91)
+	head.layers = 2
 	for side in [-1, 1]:
 		var lamp := make_box(truck, Vector3(side*.78, 2.28, -4.13), Vector3(.56, .29, .035), Color("ffdda0"))
 		lamp.material_override.emission_enabled = true
@@ -121,7 +129,7 @@ func add_cabin() -> void:
 	make_box(truck, Vector3(.22, 1.35, -3.07), Vector3(.12, .26, .12), Color("0b1015"))
 	make_box(truck, Vector3(-.42, 1.85, -1.73), Vector3(.035, .38, .02), Color("b7c9d5"))
 	make_box(truck, Vector3(.43, 1.85, -1.73), Vector3(.035, .38, .02), Color("b7c9d5"))
-	cab_eye.position = Vector3(0, 2.48, -2.91)
+	cab_eye.position = posicao_camera_cabine
 	truck.add_child(cab_eye)
 
 func add_sky_details() -> void:
@@ -227,17 +235,24 @@ func draw_hud() -> void:
 func action(key: String) -> void:
 	match key:
 		"PAUSA": paused = not paused
-		"CÂMERA": cockpit_view = not cockpit_view
+		"CÂMERA": toggle_camera()
 		"LUZ": lights_on = not lights_on
 		"PISCA": blinkers = not blinkers
 		"REINICIAR": reset()
 	if key == "PAUSA": get_tree().paused = false
-	if key == "CÂMERA": buttons[key].text = "1ª PESSOA" if cockpit_view else "3ª PESSOA"
 	if key == "LUZ": buttons[key].text = "FAROL ON" if lights_on else "LUZ"
 	if key == "PISCA": buttons[key].text = "PISCA ON" if blinkers else "PISCA"
 
 func hold_start(key: String) -> void:
 	if key in ["ESQ","DIR","FREIO","GÁS"]: fingers[key] = true
+
+func toggle_camera() -> void:
+	cockpit_view = not cockpit_view
+	camera.cull_mask = 1 if cockpit_view else 3
+	buttons["CÂMERA"].text = "1ª PESSOA" if cockpit_view else "3ª PESSOA"
+	look = Vector2.ZERO
+	if not cockpit_view:
+		follow(1.0, true)
 
 func hold_end(key: String) -> void:
 	fingers.erase(key)
@@ -272,13 +287,13 @@ func reset() -> void:
 	look = Vector2.ZERO
 	look_id = -2
 	fingers.clear()
-	follow(1)
+	follow(1, true)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_ESCAPE,KEY_P]: paused = not paused
 		if event.keycode == KEY_R: reset()
-		if event.keycode == KEY_C: cockpit_view = not cockpit_view
+		if event.keycode == KEY_C: toggle_camera()
 		if event.keycode == KEY_L: lights_on = not lights_on
 	if event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventScreenDrag or event is InputEventMouseMotion:
 		if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION: return
@@ -299,16 +314,18 @@ func _input(event: InputEvent) -> void:
 				look_origin = event.position
 				look_start = look
 
-func follow(dt: float) -> void:
+func follow(dt: float, snap := false) -> void:
 	var target := truck.global_position + Vector3.UP*2.1 + Vector3.UP*suspension.y
 	if cockpit_view:
 		camera.global_position = cab_eye.global_position
 		camera.global_basis = truck.global_basis * Basis(Vector3.UP,look.x) * Basis(Vector3.RIGHT,look.y)
 		camera.fov = 73 + minf(speed*.7,9)
 	else:
-		var offset := truck.global_basis * Vector3(sin(look.x)*4.2,4.1+look.y*3.0,15*cos(look.x))
-		camera.global_position = camera.global_position.lerp(target+offset,1-exp(-dt*6.5))
-		camera.look_at(target+Vector3.UP*.48,Vector3.UP)
+		var offset := truck.global_basis * (Basis(Vector3.UP, look.x) * Vector3(0,4.1+look.y*3.0,15))
+		var weight := 1.0 if snap else 1-exp(-dt*3.5)
+		camera.global_position = camera.global_position.lerp(target+offset,weight)
+		var desired := camera.global_transform.looking_at(target+Vector3.UP*.48,Vector3.UP).basis
+		camera.global_basis = camera.global_basis.orthonormalized().slerp(desired, weight)
 		camera.fov = lerpf(camera.fov,69+minf(speed*.38,12),1-exp(-dt*2.2))
 
 func _process(dt: float) -> void:
