@@ -9,6 +9,7 @@ const RoadHelper = preload("res://scripts/road_segment_helper.gd")
 @export_range(0.1, 3.0, 0.1, "or_greater") var sensibilidade_direcao := 1.0
 
 @onready var truck: Node3D = $Caminhao
+@onready var carreta: Node3D = $Carreta
 @onready var destino: Node3D = $Entrega
 @onready var zona_entrega: Area3D = destino.get_node_or_null("ZonaEntrega") as Area3D
 @onready var zona_posto: Area3D = get_node_or_null("PostoCombustivel/ZonaAbastecimento") as Area3D
@@ -19,6 +20,7 @@ const RoadHelper = preload("res://scripts/road_segment_helper.gd")
 
 var roads: Array = []
 var wheels: Array[Node3D] = []
+var rodas_carreta: Array[Node3D] = []
 var brake_lights: Array[MeshInstance3D] = []
 var headlight_nodes: Array[OmniLight3D] = []
 var signal_lamps: Array[MeshInstance3D] = []
@@ -62,6 +64,9 @@ func _ready() -> void:
 	camera.current = true
 	camera.fov = 69
 	camera.near = .08
+	carreta.iniciar(truck)
+	for child in carreta.get_children():
+		if child is Node3D and child.name.begins_with("Roda"): rodas_carreta.append(child)
 	add_cabin()
 	# A cabine original é composta por duas caixas sólidas; use uma camada
 	# própria para que não tapem a visão de dentro da cabine.
@@ -135,8 +140,8 @@ func add_cabin() -> void:
 		headlight.omni_attenuation = 1.8
 		truck.add_child(headlight)
 		headlight_nodes.append(headlight)
-		brake_lights.append(make_box(truck, Vector3(side*.92, 1.23, 4.21), Vector3(.34, .23, .05), Color("5e1512")))
-		var lamp_signal := make_box(truck, Vector3(side*1.12, 1.23, 4.24), Vector3(.12, .16, .05), Color("542b0b"))
+		brake_lights.append(make_box(carreta, Vector3(side*.92, 1.23, 2.96), Vector3(.34, .23, .05), Color("5e1512")))
+		var lamp_signal := make_box(carreta, Vector3(side*1.12, 1.23, 2.99), Vector3(.12, .16, .05), Color("542b0b"))
 		signal_lamps.append(lamp_signal)
 		var front_signal := make_box(truck, Vector3(side*1.12, 2.27, -4.18), Vector3(.12, .16, .05), Color("542b0b"))
 		signal_lamps.append(front_signal)
@@ -324,6 +329,7 @@ func reset() -> void:
 	look_id = -2
 	fingers.clear()
 	if audio_caminhao: audio_caminhao.sincronizar_velocidade(speed)
+	if is_instance_valid(carreta): carreta.alinhar()
 	follow(1, true)
 
 func recuperar() -> void:
@@ -344,6 +350,7 @@ func recuperar_em(destino_transform: Transform3D) -> void:
 	suspension_velocity = Vector2.ZERO
 	fingers.clear()
 	if audio_caminhao: audio_caminhao.sincronizar_velocidade(speed)
+	if is_instance_valid(carreta): carreta.alinhar()
 	follow(1, true)
 
 func _input(event: InputEvent) -> void:
@@ -380,6 +387,8 @@ func follow(dt: float, snap := false) -> void:
 		camera.global_basis = truck.global_basis * Basis(Vector3.UP,look.x) * Basis(Vector3.RIGHT,look.y)
 		camera.fov = 73 + minf(absf(speed)*.7,9)
 	else:
+		if is_instance_valid(carreta):
+			target = target.lerp(carreta.global_position + Vector3.UP*2.1, 0.35)
 		var offset := truck.global_basis * (Basis(Vector3.UP, look.x) * Vector3(0,4.1+look.y*3.0,15))
 		var weight := 1.0 if snap else 1-exp(-dt*3.5)
 		camera.global_position = camera.global_position.lerp(target+offset,weight)
@@ -452,7 +461,7 @@ func _process(dt: float) -> void:
 		wheel_spin -= speed*dt/.53
 		for i in wheels.size():
 			wheels[i].rotation.x = wheel_spin
-			if i == 0 or i == 3: wheels[i].rotation.y = steer*.22
+			if wheels[i].name in ["Eixo0", "Eixo3"]: wheels[i].rotation.y = steer*.22
 		rpm = lerpf(rpm,700+absf(speed)*68+float(gas or (brake and speed < 0))*520,1-exp(-dt*2.2))
 		gear = clampi(floori(absf(speed)/5)+1,1,6)
 		fuel = maxf(0,fuel-float(gas)*dt*.0018)
@@ -460,6 +469,10 @@ func _process(dt: float) -> void:
 		for lamp in brake_lights:
 			lamp.material_override.emission_enabled = braking
 			lamp.material_override.emission = Color("ff2920")*.8 if braking else Color("300a08")
+		if is_instance_valid(carreta):
+			carreta.atualizar(dt, speed)
+			for roda in rodas_carreta:
+				if is_instance_valid(roda): roda.rotation.x = wheel_spin
 		rotas.atualizar_checkpoints()
 		if is_instance_valid(zona_entrega) and zona_entrega.has_method("verificar_caminhao"):
 			if zona_entrega.verificar_caminhao(truck, speed): delivered = true

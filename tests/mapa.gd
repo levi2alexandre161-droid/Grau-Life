@@ -11,7 +11,7 @@ func run():
 		scene.transform=edit
 		root.add_child(scene)
 		await physics_frame
-		assert(scene.on_road() and scene.wheels.size()==6)
+		assert(scene.on_road() and scene.wheels.size()==4)
 		scene.get_node("Estradas").position.x+=100
 		scene.get_node("Estradas").position.z+=100
 		assert(not scene.on_road())

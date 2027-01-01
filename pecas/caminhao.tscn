@@ -10,7 +10,7 @@
 albedo_color = Color(0.12941177, 0.16862746, 0.20784314, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_6tsch"]
-size = Vector3(2.15, 0.42, 8.2)
+size = Vector3(2.15, 0.42, 5.0)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y2fp0"]
 albedo_color = Color(0.85882354, 0.29803923, 0.12941177, 1)
@@ -132,7 +132,7 @@ height = 0.45
 [node name="Caminhao" type="Node3D" unique_id=962875740]
 
 [node name="@MeshInstance3D@3" type="MeshInstance3D" parent="." unique_id=1621683654]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, -1.5)
 material_override = SubResource("StandardMaterial3D_slp7w")
 mesh = SubResource("BoxMesh_6tsch")
 
@@ -151,30 +151,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.38, -2.8)
 material_override = SubResource("StandardMaterial3D_r21jb")
 mesh = SubResource("BoxMesh_oh3dd")
 
-[node name="@MeshInstance3D@7" type="MeshInstance3D" parent="." unique_id=1607069437]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.42, 1.19)
-material_override = SubResource("StandardMaterial3D_r1m4o")
-mesh = SubResource("BoxMesh_6och3")
 
-[node name="@MeshInstance3D@8" type="MeshInstance3D" parent="." unique_id=992409615]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 1.2)
-material_override = SubResource("StandardMaterial3D_itua1")
-mesh = SubResource("BoxMesh_nbs53")
 
 [node name="@MeshInstance3D@9" type="MeshInstance3D" parent="." unique_id=121238275]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.45, 2.54, -3.8)
 material_override = SubResource("StandardMaterial3D_cmp3j")
 mesh = SubResource("BoxMesh_qcaxa")
 
-[node name="@MeshInstance3D@10" type="MeshInstance3D" parent="." unique_id=2037768144]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.31, 2.46, 4.16)
-material_override = SubResource("StandardMaterial3D_q36t4")
-mesh = SubResource("BoxMesh_52h5h")
 
-[node name="@MeshInstance3D@11" type="MeshInstance3D" parent="." unique_id=2145555837]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.91, 0.84, 4.14)
-material_override = SubResource("StandardMaterial3D_68nk3")
-mesh = SubResource("BoxMesh_dnr0h")
 
 [node name="Eixo0" type="Node3D" parent="." unique_id=173193074]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.08, 0.53, -3.05)
@@ -190,7 +174,7 @@ material_override = SubResource("StandardMaterial3D_r1m4o")
 mesh = SubResource("CylinderMesh_0fvtd")
 
 [node name="Eixo1" type="Node3D" parent="." unique_id=1521645443]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.08, 0.53, 1.68)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.08, 0.53, 0.2)
 
 [node name="@MeshInstance3D@16" type="MeshInstance3D" parent="Eixo1" unique_id=1671543714]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
@@ -202,33 +186,15 @@ transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0
 material_override = SubResource("StandardMaterial3D_r1m4o")
 mesh = SubResource("CylinderMesh_wpdoh")
 
-[node name="Eixo2" type="Node3D" parent="." unique_id=432664514]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.08, 0.53, 3)
 
-[node name="@MeshInstance3D@19" type="MeshInstance3D" parent="Eixo2" unique_id=555970665]
-transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
-material_override = SubResource("StandardMaterial3D_slp7w")
-mesh = SubResource("CylinderMesh_fojl4")
 
-[node name="@MeshInstance3D@20" type="MeshInstance3D" parent="Eixo2" unique_id=1032124154]
-transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
-material_override = SubResource("StandardMaterial3D_r1m4o")
-mesh = SubResource("CylinderMesh_fu03p")
 
 [node name="@MeshInstance3D@21" type="MeshInstance3D" parent="." unique_id=1891745325]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.45, 2.54, -3.8)
 material_override = SubResource("StandardMaterial3D_cmp3j")
 mesh = SubResource("BoxMesh_rr2sm")
 
-[node name="@MeshInstance3D@22" type="MeshInstance3D" parent="." unique_id=939952917]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 2.46, 4.16)
-material_override = SubResource("StandardMaterial3D_q36t4")
-mesh = SubResource("BoxMesh_1pbqi")
 
-[node name="@MeshInstance3D@23" type="MeshInstance3D" parent="." unique_id=1647414709]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.91, 0.84, 4.14)
-material_override = SubResource("StandardMaterial3D_68nk3")
-mesh = SubResource("BoxMesh_kb4ny")
 
 [node name="Eixo3" type="Node3D" parent="." unique_id=1887835591]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.08, 0.53, -3.05)
@@ -244,7 +210,7 @@ material_override = SubResource("StandardMaterial3D_r1m4o")
 mesh = SubResource("CylinderMesh_p4hc8")
 
 [node name="Eixo4" type="Node3D" parent="." unique_id=1654256994]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.08, 0.53, 1.68)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.08, 0.53, 0.2)
 
 [node name="@MeshInstance3D@28" type="MeshInstance3D" parent="Eixo4" unique_id=721792776]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
@@ -256,18 +222,8 @@ transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0
 material_override = SubResource("StandardMaterial3D_r1m4o")
 mesh = SubResource("CylinderMesh_jjx1l")
 
-[node name="Eixo5" type="Node3D" parent="." unique_id=381716284]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.08, 0.53, 3)
 
-[node name="@MeshInstance3D@31" type="MeshInstance3D" parent="Eixo5" unique_id=1441561753]
-transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
-material_override = SubResource("StandardMaterial3D_slp7w")
-mesh = SubResource("CylinderMesh_sbpti")
 
-[node name="@MeshInstance3D@32" type="MeshInstance3D" parent="Eixo5" unique_id=1522617146]
-transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
-material_override = SubResource("StandardMaterial3D_r1m4o")
-mesh = SubResource("CylinderMesh_7or7g")
 
 [node name="AudioCaminhao" type="Node3D" parent="." node_paths=PackedStringArray("motor_loop", "freio_ar", "impacto", "entrega_ok")]
 script = ExtResource("truck_audio")

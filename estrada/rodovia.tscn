@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://estrada/rodovia.gd" id="game"]
+[ext_resource type="PackedScene" path="res://pecas/carreta.tscn" id="carreta"]
 [ext_resource type="PackedScene" path="res://pecas/posto_combustivel.tscn" id="posto"]
 [ext_resource type="Script" path="res://scripts/day_night_atmosphere.gd" id="atmosfera"]
 [ext_resource type="Script" path="res://scripts/road_layout_helper.gd" id="layout"]
@@ -109,6 +110,9 @@ directional_shadow_max_distance = 60
 
 [node name="Caminhao" parent="." instance=ExtResource("caminhao")]
 position = Vector3(3, 0, 0)
+
+[node name="Carreta" parent="." instance=ExtResource("carreta")]
+position = Vector3(3, 0, 3.7)
 
 [node name="Entrega" parent="." instance=ExtResource("entrega")]
 position = Vector3(3, 0, -540)
