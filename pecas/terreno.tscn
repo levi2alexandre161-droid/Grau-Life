@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="paint0"]
+albedo_color = Color(0.502, 0.6, 0.3137, 1)
+
+[sub_resource type="BoxMesh" id="box0"]
+material = SubResource("paint0")
+size = Vector3(800, 0.4, 800)
+
+[node name="terreno" type="Node3D"]
+metadata/_edit_group_ = true
+
+[node name="Grama" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.25, 0)
+mesh = SubResource("box0")

@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="paint0"]
+albedo_color = Color(0.2588, 0.2863, 0.3412, 1)
+
+[sub_resource type="BoxMesh" id="box0"]
+material = SubResource("paint0")
+size = Vector3(14, 0.1, 40)
+
+[sub_resource type="StandardMaterial3D" id="paint1"]
+albedo_color = Color(0.9804, 0.9608, 0.8745, 1)
+
+[sub_resource type="BoxMesh" id="box1"]
+material = SubResource("paint1")
+size = Vector3(0.16, 0.02, 40)
+
+[sub_resource type="StandardMaterial3D" id="paint2"]
+albedo_color = Color(0.9804, 0.9608, 0.8745, 1)
+
+[sub_resource type="BoxMesh" id="box2"]
+material = SubResource("paint2")
+size = Vector3(0.16, 0.02, 40)
+
+[sub_resource type="StandardMaterial3D" id="paint3"]
+albedo_color = Color(1.0, 0.7647, 0.2353, 1)
+
+[sub_resource type="BoxMesh" id="box3"]
+material = SubResource("paint3")
+size = Vector3(0.16, 0.02, 4)
+
+[sub_resource type="StandardMaterial3D" id="paint4"]
+albedo_color = Color(1.0, 0.7647, 0.2353, 1)
+
+[sub_resource type="BoxMesh" id="box4"]
+material = SubResource("paint4")
+size = Vector3(0.16, 0.02, 4)
+
+[sub_resource type="StandardMaterial3D" id="paint5"]
+albedo_color = Color(1.0, 0.7647, 0.2353, 1)
+
+[sub_resource type="BoxMesh" id="box5"]
+material = SubResource("paint5")
+size = Vector3(0.16, 0.02, 4)
+
+[sub_resource type="StandardMaterial3D" id="paint6"]
+albedo_color = Color(1.0, 0.7647, 0.2353, 1)
+
+[sub_resource type="BoxMesh" id="box6"]
+material = SubResource("paint6")
+size = Vector3(0.16, 0.02, 4)
+
+[sub_resource type="StandardMaterial3D" id="paint7"]
+albedo_color = Color(1.0, 0.7647, 0.2353, 1)
+
+[sub_resource type="BoxMesh" id="box7"]
+material = SubResource("paint7")
+size = Vector3(0.16, 0.02, 4)
+
+[node name="reta" type="Node3D" groups=["asfalto"]]
+metadata/_edit_group_ = true
+
+[node name="Piso" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.05, 0)
+mesh = SubResource("box0")
+
+[node name="Borda0" type="MeshInstance3D" parent="."]
+position = Vector3(-6.6, 0.01, 0)
+mesh = SubResource("box1")
+
+[node name="Borda1" type="MeshInstance3D" parent="."]
+position = Vector3(6.6, 0.01, 0)
+mesh = SubResource("box2")
+
+[node name="Faixa0" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.01, -16)
+mesh = SubResource("box3")
+
+[node name="Faixa1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.01, -8)
+mesh = SubResource("box4")
+
+[node name="Faixa2" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.01, 0)
+mesh = SubResource("box5")
+
+[node name="Faixa3" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.01, 8)
+mesh = SubResource("box6")
+
+[node name="Faixa4" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.01, 16)
+mesh = SubResource("box7")

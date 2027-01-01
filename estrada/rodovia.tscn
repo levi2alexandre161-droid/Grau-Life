@@ -1,6 +1,277 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://estrada/rodovia.gd" id="1"]
+[ext_resource type="Script" path="res://estrada/rodovia.gd" id="game"]
+[ext_resource type="PackedScene" path="res://pecas/arvore.tscn" id="arvore"]
+[ext_resource type="PackedScene" path="res://pecas/caminhao.tscn" id="caminhao"]
+[ext_resource type="PackedScene" path="res://pecas/entrega.tscn" id="entrega"]
+[ext_resource type="PackedScene" path="res://pecas/galpao.tscn" id="galpao"]
+[ext_resource type="PackedScene" path="res://pecas/morro.tscn" id="morro"]
+[ext_resource type="PackedScene" path="res://pecas/reta.tscn" id="reta"]
+[ext_resource type="PackedScene" path="res://pecas/terreno.tscn" id="terreno"]
+
+[sub_resource type="Environment" id="Dia"]
+background_mode = 1
+background_color = Color(0.54, 0.80, 0.93, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.87, 0.93, 1, 1)
+ambient_light_energy = 0.56
 
 [node name="Rodovia" type="Node3D"]
-script = ExtResource("1")
+script = ExtResource("game")
+
+[node name="Ceu" type="WorldEnvironment" parent="."]
+environment = SubResource("Dia")
+
+[node name="Sol" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.908, -0.559, 0)
+shadow_enabled = true
+directional_shadow_max_distance = 60
+
+[node name="Caminhao" parent="." instance=ExtResource("caminhao")]
+position = Vector3(3, 0, 0)
+
+[node name="Entrega" parent="." instance=ExtResource("entrega")]
+position = Vector3(3, 0, -180)
+
+[node name="Galpao" parent="." instance=ExtResource("galpao")]
+position = Vector3(25, 0, -180)
+
+[node name="Estradas" type="Node3D" parent="."]
+
+[node name="Vegetacao" type="Node3D" parent="."]
+
+[node name="Horizonte" type="Node3D" parent="."]
+
+[node name="Trecho00" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, 80)
+
+[node name="Trecho01" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, 40)
+
+[node name="Trecho02" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, 0)
+
+[node name="Trecho03" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -40)
+
+[node name="Trecho04" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -80)
+
+[node name="Trecho05" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -120)
+
+[node name="Trecho06" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -160)
+
+[node name="Trecho07" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -200)
+
+[node name="Trecho08" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -240)
+
+[node name="Trecho09" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -280)
+
+[node name="Arvore0" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-14, 0, 20)
+
+[node name="Serra0" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(-75, 0, 90)
+
+[node name="Arvore1" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-18, 0, 5)
+scale = Vector3(1, 1.12, 1)
+
+[node name="Serra1" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(-75, 0, 45)
+scale = Vector3(1, 1.4, 1)
+
+[node name="Arvore2" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-22, 0, -10)
+scale = Vector3(1, 1.24, 1)
+
+[node name="Serra2" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(-75, 0, 0)
+scale = Vector3(1, 1.8, 1)
+
+[node name="Arvore3" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-14, 0, -25)
+
+[node name="Serra3" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(-75, 0, -45)
+scale = Vector3(1, 2.2, 1)
+
+[node name="Arvore4" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-18, 0, -40)
+scale = Vector3(1, 1.12, 1)
+
+[node name="Serra4" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(-75, 0, -90)
+scale = Vector3(1, 2.6, 1)
+
+[node name="Arvore5" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-22, 0, -55)
+scale = Vector3(1, 1.24, 1)
+
+[node name="Serra5" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(-75, 0, -135)
+
+[node name="Arvore6" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-14, 0, -70)
+
+[node name="Serra6" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(-75, 0, -180)
+scale = Vector3(1, 1.4, 1)
+
+[node name="Arvore7" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-18, 0, -85)
+scale = Vector3(1, 1.12, 1)
+
+[node name="Serra7" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(-75, 0, -225)
+scale = Vector3(1, 1.8, 1)
+
+[node name="Arvore8" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-22, 0, -100)
+scale = Vector3(1, 1.24, 1)
+
+[node name="Serra8" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(-75, 0, -270)
+scale = Vector3(1, 2.2, 1)
+
+[node name="Arvore9" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-14, 0, -115)
+
+[node name="Serra9" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(-75, 0, -315)
+scale = Vector3(1, 2.6, 1)
+
+[node name="Arvore10" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-18, 0, -130)
+scale = Vector3(1, 1.12, 1)
+
+[node name="Arvore11" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-22, 0, -145)
+scale = Vector3(1, 1.24, 1)
+
+[node name="Arvore12" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-14, 0, -160)
+
+[node name="Arvore13" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-18, 0, -175)
+scale = Vector3(1, 1.12, 1)
+
+[node name="Arvore14" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-22, 0, -190)
+scale = Vector3(1, 1.24, 1)
+
+[node name="Arvore15" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-14, 0, -205)
+
+[node name="Arvore16" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(-18, 0, -220)
+scale = Vector3(1, 1.12, 1)
+
+[node name="Arvore17" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(14, 0, 20)
+
+[node name="Serra10" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(75, 0, 90)
+
+[node name="Arvore18" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(18, 0, 5)
+scale = Vector3(1, 1.12, 1)
+
+[node name="Serra11" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(75, 0, 45)
+scale = Vector3(1, 1.4, 1)
+
+[node name="Arvore19" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(22, 0, -10)
+scale = Vector3(1, 1.24, 1)
+
+[node name="Serra12" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(75, 0, 0)
+scale = Vector3(1, 1.8, 1)
+
+[node name="Arvore20" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(14, 0, -25)
+
+[node name="Serra13" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(75, 0, -45)
+scale = Vector3(1, 2.2, 1)
+
+[node name="Arvore21" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(18, 0, -40)
+scale = Vector3(1, 1.12, 1)
+
+[node name="Serra14" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(75, 0, -90)
+scale = Vector3(1, 2.6, 1)
+
+[node name="Arvore22" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(22, 0, -55)
+scale = Vector3(1, 1.24, 1)
+
+[node name="Serra15" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(75, 0, -135)
+
+[node name="Arvore23" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(14, 0, -70)
+
+[node name="Serra16" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(75, 0, -180)
+scale = Vector3(1, 1.4, 1)
+
+[node name="Arvore24" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(18, 0, -85)
+scale = Vector3(1, 1.12, 1)
+
+[node name="Serra17" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(75, 0, -225)
+scale = Vector3(1, 1.8, 1)
+
+[node name="Arvore25" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(22, 0, -100)
+scale = Vector3(1, 1.24, 1)
+
+[node name="Serra18" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(75, 0, -270)
+scale = Vector3(1, 2.2, 1)
+
+[node name="Arvore26" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(14, 0, -115)
+
+[node name="Serra19" parent="Horizonte" instance=ExtResource("morro")]
+position = Vector3(75, 0, -315)
+scale = Vector3(1, 2.6, 1)
+
+[node name="Arvore27" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(18, 0, -130)
+scale = Vector3(1, 1.12, 1)
+
+[node name="Arvore28" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(22, 0, -145)
+scale = Vector3(1, 1.24, 1)
+
+[node name="Arvore29" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(14, 0, -160)
+
+[node name="Arvore30" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(18, 0, -175)
+scale = Vector3(1, 1.12, 1)
+
+[node name="Arvore31" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(22, 0, -190)
+scale = Vector3(1, 1.24, 1)
+
+[node name="Arvore32" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(14, 0, -205)
+
+[node name="Arvore33" parent="Vegetacao" instance=ExtResource("arvore")]
+position = Vector3(18, 0, -220)
+scale = Vector3(1, 1.12, 1)
+
+[node name="Terreno" parent="." instance=ExtResource("terreno")]
+position = Vector3(0, 0, -90)
+metadata/_edit_lock_ = true

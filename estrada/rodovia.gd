@@ -1,7 +1,9 @@
 extends Node3D
 
-const DESTINO=Vector3(3,0,-180)
-var truck=Node3D.new()
+@onready var truck: Node3D = $Caminhao
+@onready var destino: Node3D = $Entrega
+@onready var partida: Transform3D = truck.transform
+var roads: Array[Node] = []
 var camera=Camera3D.new()
 var speed=0.0
 var steer=0.0
@@ -10,79 +12,19 @@ var status=Label.new()
 var fingers={}
 var controls={}
 var wheels=[]
-var paints={}
 
-func box(parent,p,dims,tone):
-	var item=MeshInstance3D.new()
-	var mesh=BoxMesh.new()
-	mesh.size=dims
-	item.mesh=mesh
-	if not paints.has(tone):
-		var paint=StandardMaterial3D.new()
-		paint.albedo_color=Color(tone)
-		paints[tone]=paint
-	item.material_override=paints[tone]
-	parent.add_child(item)
-	item.position=p
-	return item
-
-func vehicle():
-	add_child(truck)
-	box(truck,Vector3(0,.84,0),Vector3(2.15,.42,8.2),"212b35")
-	box(truck,Vector3(0,2,-3),Vector3(2.52,2.35,2.22),"db4c21")
-	box(truck,Vector3(0,2.56,-3.07),Vector3(2.54,.88,2.15),"183449")
-	box(truck,Vector3(0,3.38,-2.8),Vector3(2.45,.44,1.98),"ff772e")
-	box(truck,Vector3(0,2.42,1.19),Vector3(2.5,2.72,5.86),"e9e4d7")
-	box(truck,Vector3(0,2.3,1.2),Vector3(2.53,.46,5.88),"187571")
-	for side in [-1,1]:
-		box(truck,Vector3(side*1.45,2.54,-3.8),Vector3(.24,.46,.18),"26323b")
-		box(truck,Vector3(side*.31,2.46,4.16),Vector3(.056,2.56,.06),"586673")
-		box(truck,Vector3(side*.91,.84,4.14),Vector3(.44,.19,.1),"fe3323")
-		for axle in [-3.05,1.68,3.0]:
-			var hub=Node3D.new()
-			truck.add_child(hub)
-			hub.position=Vector3(side*1.08,.53,axle)
-			wheels.append(hub)
-			for tire in [true,false]:
-				var part=MeshInstance3D.new()
-				var cylinder=CylinderMesh.new()
-				cylinder.top_radius=.53 if tire else .27
-				cylinder.bottom_radius=cylinder.top_radius
-				cylinder.height=.42 if tire else .45
-				part.mesh=cylinder
-				part.material_override=paints["212b35" if tire else "e9e4d7"]
-				hub.add_child(part)
-				part.rotation.z=PI/2
+func on_road():
+	for road in roads:
+		if not is_instance_valid(road) or not road.is_visible_in_tree(): continue
+		var p=road.to_local(truck.global_position)
+		if absf(p.x)<=6.6 and absf(p.z)<=20.01: return true
+	return false
 
 func _ready():
-	var sky=Environment.new()
-	sky.background_mode=Environment.BG_COLOR
-	sky.background_color=Color("8acded")
-	sky.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	sky.ambient_light_color=Color("dfedff")
-	sky.ambient_light_energy=.56
-	camera.environment=sky
+	roads=get_tree().get_nodes_in_group("asfalto")
+	for child in truck.get_children():
+		if child.name.begins_with("Eixo"): wheels.append(child)
 	add_child(camera)
-	var sun=DirectionalLight3D.new()
-	add_child(sun)
-	sun.rotation_degrees=Vector3(-52,-32,0)
-	sun.shadow_enabled=true
-	sun.directional_shadow_max_distance=60
-	box(self,Vector3(0,-.25,-90),Vector3(800,.4,800),"809950")
-	box(self,Vector3(0,-.05,-90),Vector3(14,.1,400),"424957")
-	for i in range(-5,32):
-		box(self,Vector3(0,.01,-8*i),Vector3(.16,.02,4),"ffc33c")
-	for side in [-1,1]:
-		box(self,Vector3(6.6*side,.01,-90),Vector3(.16,.02,400),"faf5df")
-		for i in 17:
-			var p=Vector3(side*(14+i%3*4),0,20-15*i)
-			box(self,p+Vector3.UP*2,Vector3(.6,4,.6),"714631")
-			box(self,p+Vector3.UP*5,Vector3(4,4+i%3,4),"276349")
-			box(self,Vector3(side*75,0,-45*i),Vector3(54,15+i%5*6,60),"527856")
-	box(self,Vector3(25,4,-180),Vector3(21,8,32),"d8c7a6")
-	box(self,Vector3(25,8,-180),Vector3(22,.6,33),"9e4334")
-	box(self,DESTINO+Vector3.UP*.03,Vector3(5,.025,13),"16ad91")
-	vehicle()
 	var layer=CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(status)
@@ -117,8 +59,7 @@ func layout():
 		i+=1
 
 func reset():
-	truck.position=Vector3(3,0,0)
-	truck.rotation=Vector3.ZERO
+	truck.transform=partida
 	delivered=false
 	speed=0
 	steer=0
@@ -157,18 +98,16 @@ func _physics_process(dt):
 		var axis=float(held("ESQ",KEY_A))-float(held("DIR",KEY_D))
 		steer=move_toward(steer,axis,dt*3)
 		var limit=22.0 if gas else 0.0
-		if absf(truck.position.x)>6.6: limit=minf(limit,6)
+		if not on_road(): limit=minf(limit,6)
 		speed=move_toward(speed,0.0 if brake else limit,dt*(7 if brake else (3 if gas else 1.4)))
-		truck.rotation.y=clampf(truck.rotation.y+steer*minf(speed*.075,.57)*dt,-.82,.82)
+		truck.rotate_y(steer*minf(speed*.075,.57)*dt)
 		truck.position-=truck.basis.z*speed*dt
-		truck.position.x=clampf(truck.position.x,-8,8)
 		for hub in wheels:
 			hub.rotate_x(-speed*dt/.53)
-		if truck.position.z<DESTINO.z-8: reset()
-		var offset=truck.position-DESTINO
+		var offset=destino.to_local(truck.global_position)
 		delivered=absf(offset.z)<5 and absf(offset.x)<2 and speed<.1
 		if delivered: speed=0
-	var distance=roundi(truck.position.distance_to(DESTINO))
+	var distance=roundi(truck.global_position.distance_to(destino.global_position))
 	var hint="Pare na área verde" if distance<30 else "Frete de café"
 	if speed>1 and distance<=speed*speed/14+4: hint="FREIE AGORA"
 	status.text="ESTRADA LIFE    /    %03d km/h    •    %s    /    %d m"%[roundi(speed*3.6),hint,distance]

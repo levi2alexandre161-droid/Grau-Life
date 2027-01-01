@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="paint0"]
+albedo_color = Color(0.8471, 0.7804, 0.651, 1)
+
+[sub_resource type="BoxMesh" id="box0"]
+material = SubResource("paint0")
+size = Vector3(21, 8, 32)
+
+[sub_resource type="StandardMaterial3D" id="paint1"]
+albedo_color = Color(0.6196, 0.2627, 0.2039, 1)
+
+[sub_resource type="BoxMesh" id="box1"]
+material = SubResource("paint1")
+size = Vector3(22, 0.6, 33)
+
+[sub_resource type="StandardMaterial3D" id="paint2"]
+albedo_color = Color(0.3176, 0.3961, 0.451, 1)
+
+[sub_resource type="BoxMesh" id="box2"]
+material = SubResource("paint2")
+size = Vector3(0.1, 5, 6)
+
+[sub_resource type="StandardMaterial3D" id="paint3"]
+albedo_color = Color(0.3176, 0.3961, 0.451, 1)
+
+[sub_resource type="BoxMesh" id="box3"]
+material = SubResource("paint3")
+size = Vector3(0.1, 5, 6)
+
+[sub_resource type="StandardMaterial3D" id="paint4"]
+albedo_color = Color(0.3176, 0.3961, 0.451, 1)
+
+[sub_resource type="BoxMesh" id="box4"]
+material = SubResource("paint4")
+size = Vector3(0.1, 5, 6)
+
+[node name="galpao" type="Node3D"]
+metadata/_edit_group_ = true
+
+[node name="Predio" type="MeshInstance3D" parent="."]
+position = Vector3(0, 4, 0)
+mesh = SubResource("box0")
+
+[node name="Telhado" type="MeshInstance3D" parent="."]
+position = Vector3(0, 8, 0)
+mesh = SubResource("box1")
+
+[node name="Porta0" type="MeshInstance3D" parent="."]
+position = Vector3(-10.52, 2.5, -9)
+mesh = SubResource("box2")
+
+[node name="Porta1" type="MeshInstance3D" parent="."]
+position = Vector3(-10.52, 2.5, 0)
+mesh = SubResource("box3")
+
+[node name="Porta2" type="MeshInstance3D" parent="."]
+position = Vector3(-10.52, 2.5, 9)
+mesh = SubResource("box4")
