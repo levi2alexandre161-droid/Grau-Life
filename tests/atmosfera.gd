@@ -7,6 +7,9 @@ func run():
  s.set_process(false)
  var a=s.get_node('Atmosfera')
  assert(a.configuracao.fog_enabled and a.sol.shadow_enabled)
+ assert(a.nome_modo()=='TARDE')
+ a.modo=0
+ a.aplicar_atmosfera()
  var env=a.configuracao
  s.action('CÉU')
  assert(a.nome_modo()=='DIA' and is_equal_approx(a.luminosidade,1.0) and env.background_color.is_equal_approx(a.cor_ceu_dia))

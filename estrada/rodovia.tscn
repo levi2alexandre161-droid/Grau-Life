@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://estrada/rodovia.gd" id="game"]
+[ext_resource type="Script" path="res://scripts/road_scenery.gd" id="road_scenery"]
 [ext_resource type="PackedScene" path="res://pecas/carreta.tscn" id="carreta"]
 [ext_resource type="PackedScene" path="res://pecas/posto_combustivel.tscn" id="posto"]
 [ext_resource type="Script" path="res://scripts/day_night_atmosphere.gd" id="atmosfera"]
@@ -97,6 +98,8 @@ caminho_jogo = NodePath("../..")
 
 [node name="Atmosfera" type="Node3D" parent="."]
 script = ExtResource("atmosfera")
+modo_inicial = 2
+densidade_nevoa = 0.0016
 caminho_ambiente = NodePath("../Ceu")
 caminho_sol = NodePath("../Sol")
 
@@ -432,3 +435,7 @@ position = Vector3(0, 0, 0)
 
 [node name="PostoCombustivel" parent="." instance=ExtResource("posto")]
 position = Vector3(24, 0, -24)
+
+[node name="CenarioEstrada" type="Node3D" parent="."]
+script = ExtResource("road_scenery")
+zonas_exclusao = Array[NodePath]([NodePath("../Entrega"), NodePath("../Galpao"), NodePath("../PostoCombustivel"), NodePath("../BairroVisivel/CasaAreia"), NodePath("../BairroVisivel/CasaMenta"), NodePath("../BairroVisivel/CasaAzul"), NodePath("../BairroVisivel/CasaRosa"), NodePath("../BairroVisivel/ApoioEstrada")])

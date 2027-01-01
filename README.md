@@ -21,7 +21,8 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 - Aceleração, frenagem, direção, inclinação do chassi, balanço de suspensão visual, rotação das rodas, freio, faróis e setas.
 - A cabine tem balanço, resposta visual à aceleração/frenagem e vibração leve em marcha lenta. Os pivôs dianteiros viram separadamente do giro das rodas; a animação congela durante a pausa.
 - Na primeira pessoa, `CabinInterior` constrói painel, volante, colunas e bancos com formas simples; o volante acompanha a direção. Em terceira pessoa, o interior fica oculto.
-- Ciclo de luz diurna, neblina leve, nuvens low-poly, vegetação, morros, estrada prolongada e um viaduto visual.
+- Ciclo de luz diurna, neblina leve, nuvens low-poly, vegetação, morros, estrada prolongada e um viaduto visual. O jogo inicia no fim de tarde e o botão CÉU continua alternando os modos.
+- `Rodovia/CenarioEstrada` gera faixas, acostamentos, postes, árvores e arbustos em lotes MultiMesh por setor, com descarte por distância. As luzes dos postes são detalhes emissivos e não adicionam fontes de luz dinâmica. As peças decorativas não têm colisão.
 - Em `Rodovia/Atmosfera`, ajuste no Inspector as cores dos três céus, densidade da névoa, intensidade da luz, distância das sombras e condição inicial. A névoa usa o recurso comum do WorldEnvironment e não usa volumetria.
 - Casas coloridas, postes e um ponto de apoio foram adicionados como cenas fixas editáveis no mapa 3D.
 - Interface adaptada à janela, controles de toque ocultos no PC, mapa simples e entrega com reinício.
@@ -45,6 +46,7 @@ godot --headless --script tests/posto.gd
 godot --headless --script tests/carreta.gd
 godot --headless --script tests/visual_caminhao.gd
 godot --headless --script tests/cabine.gd
+godot --headless --script tests/cenario.gd
 ```
 
 Para exportar Web, instale primeiro os modelos de exportação da mesma versão do Godot. Depois:
@@ -66,6 +68,8 @@ O cavalo `Caminhao` e a instância `Carreta` são irmãos sob `Rodovia`, evitand
 Em `pecas/caminhao.tscn`, o nó `AnimacaoVisual` usa `scripts/truck_visual_feel.gd` para ajustar os limites da inclinação, vibração e rodas no Inspector. `visual_cabine` aponta para `VisualCavalo`; `eixos_dianteiros` para `VisualCavalo/Eixo0` e `VisualCavalo/Eixo3`; `rodas_giro` para `Giro` em cada um dos quatro eixos e para `Rodovia/Carreta/Roda0` a `Roda3`. Os caminhos da carreta são resolvidos quando a cena principal está aberta; sem carreta, são ignorados. A câmera de cabine é vinculada ao mesmo visual.
 
 O nó `VisualCavalo/CabinInterior` já existe em `pecas/caminhao.tscn`. Selecione-o para ajustar `offset_posicao`, `escala_interior`, o ângulo e a suavização do volante. As peças internas são criadas ao iniciar o jogo e aparecem apenas na visão de primeira pessoa; no editor, o nó e suas propriedades ficam disponíveis, mas as malhas não são criadas até executar.
+
+`CenarioEstrada` já está na cena principal. Seu Inspector permite alterar espaçamentos, distância de visão, tamanho dos setores, cores, brilho dos postes e zonas de exclusão; as alterações de configuração são aplicadas na próxima execução ou chamando `reconstruir()`. O sistema usa os trechos visíveis no grupo `asfalto` e não altera o piso, a colisão ou os marcadores. Desmarque `ativo` ou esconda o nó para restaurar as faixas e acostamentos originais. Se mover ou acrescentar trechos durante o jogo, chame `reconstruir()` para reposicionar os lotes. Os elementos são gerados ao executar e não aparecem como nós editáveis no editor. `Atmosfera` continua responsável pelas cores do céu, névoa, sol e pelo botão CÉU; ele não é substituído pelo cenário.
 
 ## Limitações atuais
 

@@ -72,6 +72,7 @@ func aplicar_atmosfera() -> void:
 		configuracao.background_color = cor
 		configuracao.ambient_light_energy = 0.18 + luminosidade * 0.55
 		configuracao.fog_enabled = densidade_nevoa > 0.0
+		configuracao.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 		configuracao.fog_density = maxf(densidade_nevoa, 0.0)
 		configuracao.fog_light_color = cor.lerp(Color.WHITE, 0.18)
 	if is_instance_valid(sol):
