@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://il7xl6rlj4f"]
 
 [sub_resource type="StandardMaterial3D" id="paint0"]
 albedo_color = Color(0.0863, 0.6784, 0.5686, 1)
@@ -7,9 +7,9 @@ albedo_color = Color(0.0863, 0.6784, 0.5686, 1)
 material = SubResource("paint0")
 size = Vector3(5, 0.025, 13)
 
-[node name="entrega" type="Node3D"]
+[node name="entrega" type="Node3D" unique_id=1140837481]
 metadata/_edit_group_ = true
 
-[node name="Area" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.03, 0)
+[node name="Area" type="MeshInstance3D" parent="." unique_id=2043693395]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
 mesh = SubResource("box0")

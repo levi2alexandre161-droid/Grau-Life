@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://hmwbcq73djyl"]
 
 [sub_resource type="StandardMaterial3D" id="paint0"]
 albedo_color = Color(0.4431, 0.2745, 0.1922, 1)
@@ -14,13 +14,13 @@ albedo_color = Color(0.1529, 0.3882, 0.2863, 1)
 material = SubResource("paint1")
 size = Vector3(4, 4, 4)
 
-[node name="arvore" type="Node3D"]
+[node name="arvore" type="Node3D" unique_id=635854378]
 metadata/_edit_group_ = true
 
-[node name="Tronco" type="MeshInstance3D" parent="."]
-position = Vector3(0, 2, 0)
+[node name="Tronco" type="MeshInstance3D" parent="." unique_id=1384314034]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 mesh = SubResource("box0")
 
-[node name="Copa" type="MeshInstance3D" parent="."]
-position = Vector3(0, 5, 0)
+[node name="Copa" type="MeshInstance3D" parent="." unique_id=1122573560]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0)
 mesh = SubResource("box1")

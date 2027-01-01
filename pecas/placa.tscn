@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://crqpu7fld182d"]
 
 [sub_resource type="StandardMaterial3D" id="paint0"]
 albedo_color = Color(0.8, 0.8, 0.8, 1)
@@ -15,23 +15,22 @@ material = SubResource("paint1")
 size = Vector3(2, 1, 0.1)
 
 [sub_resource type="StandardMaterial3D" id="paint2"]
-albedo_color = Color(1.0, 1.0, 1.0, 1)
 
 [sub_resource type="BoxMesh" id="box2"]
 material = SubResource("paint2")
 size = Vector3(1.4, 0.15, 0.03)
 
-[node name="placa" type="Node3D"]
+[node name="placa" type="Node3D" unique_id=250091151]
 metadata/_edit_group_ = true
 
-[node name="Poste" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1, 0)
+[node name="Poste" type="MeshInstance3D" parent="." unique_id=1701225499]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 mesh = SubResource("box0")
 
-[node name="Painel" type="MeshInstance3D" parent="."]
-position = Vector3(0, 2, 0)
+[node name="Painel" type="MeshInstance3D" parent="." unique_id=1881915784]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
 mesh = SubResource("box1")
 
-[node name="Seta" type="MeshInstance3D" parent="."]
-position = Vector3(0, 2, 0.06)
+[node name="Seta" type="MeshInstance3D" parent="." unique_id=2135220986]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0.06)
 mesh = SubResource("box2")
