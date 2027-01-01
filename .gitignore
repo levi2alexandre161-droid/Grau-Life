@@ -1,8 +1,4 @@
 .godot/
-exports/*
-!exports/.gdignore
-*.zip
+dist/web/
 *.apk
-
-.venv/
-__pycache__/
+*.aab
