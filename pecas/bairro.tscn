@@ -1,0 +1,262 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="asfalto_claro"]
+albedo_color = Color(0.32, 0.37, 0.40, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="parede_areia"]
+albedo_color = Color(0.82, 0.69, 0.52, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="parede_menta"]
+albedo_color = Color(0.57, 0.72, 0.62, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="parede_azul"]
+albedo_color = Color(0.47, 0.65, 0.75, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="parede_rosa"]
+albedo_color = Color(0.79, 0.52, 0.45, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="telha"]
+albedo_color = Color(0.43, 0.20, 0.16, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="janela"]
+albedo_color = Color(0.10, 0.24, 0.31, 1)
+metallic = 0.16
+roughness = 0.32
+
+[sub_resource type="StandardMaterial3D" id="porta"]
+albedo_color = Color(0.29, 0.18, 0.12, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="poste"]
+albedo_color = Color(0.20, 0.23, 0.24, 1)
+metallic = 0.36
+roughness = 0.65
+
+[sub_resource type="StandardMaterial3D" id="luz"]
+albedo_color = Color(1.0, 0.82, 0.49, 1)
+emission_enabled = true
+emission = Color(0.8, 0.47, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="corpo_casa"]
+size = Vector3(9, 4.2, 8)
+
+[sub_resource type="BoxMesh" id="telhado_casa"]
+size = Vector3(9.5, 0.42, 8.5)
+
+[sub_resource type="BoxMesh" id="janela_mesh"]
+size = Vector3(0.10, 1.18, 1.45)
+
+[sub_resource type="BoxMesh" id="porta_mesh"]
+size = Vector3(0.12, 2.22, 1.28)
+
+[sub_resource type="BoxMesh" id="poste_mesh"]
+size = Vector3(0.18, 5.3, 0.18)
+
+[sub_resource type="BoxMesh" id="braco_poste"]
+size = Vector3(1.0, 0.15, 0.15)
+
+[sub_resource type="SphereMesh" id="lampada"]
+radius = 0.32
+height = 0.64
+
+[sub_resource type="BoxMesh" id="piso_posto"]
+size = Vector3(11, 0.35, 10)
+
+[node name="BairroVisivel" type="Node3D"]
+metadata/_edit_group_ = true
+
+[node name="CasaAreia" type="Node3D" parent="."]
+position = Vector3(-20, 0, -25)
+
+[node name="Corpo" type="MeshInstance3D" parent="CasaAreia"]
+position = Vector3(0, 2.1, 0)
+material_override = SubResource("parede_areia")
+mesh = SubResource("corpo_casa")
+
+[node name="Telhado" type="MeshInstance3D" parent="CasaAreia"]
+position = Vector3(0, 4.38, 0)
+material_override = SubResource("telha")
+mesh = SubResource("telhado_casa")
+
+[node name="JanelaRua" type="MeshInstance3D" parent="CasaAreia"]
+position = Vector3(-4.56, 2.7, 1.8)
+material_override = SubResource("janela")
+mesh = SubResource("janela_mesh")
+
+[node name="JanelaFundos" type="MeshInstance3D" parent="CasaAreia"]
+position = Vector3(-4.56, 2.7, -1.8)
+material_override = SubResource("janela")
+mesh = SubResource("janela_mesh")
+
+[node name="Porta" type="MeshInstance3D" parent="CasaAreia"]
+position = Vector3(-4.56, 1.16, 0)
+material_override = SubResource("porta")
+mesh = SubResource("porta_mesh")
+
+[node name="CasaMenta" type="Node3D" parent="."]
+position = Vector3(20, 0, -52)
+
+[node name="Corpo" type="MeshInstance3D" parent="CasaMenta"]
+position = Vector3(0, 2.1, 0)
+material_override = SubResource("parede_menta")
+mesh = SubResource("corpo_casa")
+
+[node name="Telhado" type="MeshInstance3D" parent="CasaMenta"]
+position = Vector3(0, 4.38, 0)
+material_override = SubResource("telha")
+mesh = SubResource("telhado_casa")
+
+[node name="JanelaRua" type="MeshInstance3D" parent="CasaMenta"]
+position = Vector3(4.56, 2.7, -1.8)
+material_override = SubResource("janela")
+mesh = SubResource("janela_mesh")
+
+[node name="JanelaFundos" type="MeshInstance3D" parent="CasaMenta"]
+position = Vector3(4.56, 2.7, 1.8)
+material_override = SubResource("janela")
+mesh = SubResource("janela_mesh")
+
+[node name="Porta" type="MeshInstance3D" parent="CasaMenta"]
+position = Vector3(4.56, 1.16, 0)
+material_override = SubResource("porta")
+mesh = SubResource("porta_mesh")
+
+[node name="CasaAzul" type="Node3D" parent="."]
+position = Vector3(-20, 0, -83)
+
+[node name="Corpo" type="MeshInstance3D" parent="CasaAzul"]
+position = Vector3(0, 2.1, 0)
+material_override = SubResource("parede_azul")
+mesh = SubResource("corpo_casa")
+
+[node name="Telhado" type="MeshInstance3D" parent="CasaAzul"]
+position = Vector3(0, 4.38, 0)
+material_override = SubResource("telha")
+mesh = SubResource("telhado_casa")
+
+[node name="JanelaRua" type="MeshInstance3D" parent="CasaAzul"]
+position = Vector3(-4.56, 2.7, 1.8)
+material_override = SubResource("janela")
+mesh = SubResource("janela_mesh")
+
+[node name="JanelaFundos" type="MeshInstance3D" parent="CasaAzul"]
+position = Vector3(-4.56, 2.7, -1.8)
+material_override = SubResource("janela")
+mesh = SubResource("janela_mesh")
+
+[node name="Porta" type="MeshInstance3D" parent="CasaAzul"]
+position = Vector3(-4.56, 1.16, 0)
+material_override = SubResource("porta")
+mesh = SubResource("porta_mesh")
+
+[node name="CasaRosa" type="Node3D" parent="."]
+position = Vector3(20, 0, -114)
+
+[node name="Corpo" type="MeshInstance3D" parent="CasaRosa"]
+position = Vector3(0, 2.1, 0)
+material_override = SubResource("parede_rosa")
+mesh = SubResource("corpo_casa")
+
+[node name="Telhado" type="MeshInstance3D" parent="CasaRosa"]
+position = Vector3(0, 4.38, 0)
+material_override = SubResource("telha")
+mesh = SubResource("telhado_casa")
+
+[node name="JanelaRua" type="MeshInstance3D" parent="CasaRosa"]
+position = Vector3(4.56, 2.7, -1.8)
+material_override = SubResource("janela")
+mesh = SubResource("janela_mesh")
+
+[node name="JanelaFundos" type="MeshInstance3D" parent="CasaRosa"]
+position = Vector3(4.56, 2.7, 1.8)
+material_override = SubResource("janela")
+mesh = SubResource("janela_mesh")
+
+[node name="Porta" type="MeshInstance3D" parent="CasaRosa"]
+position = Vector3(4.56, 1.16, 0)
+material_override = SubResource("porta")
+mesh = SubResource("porta_mesh")
+
+[node name="PosteRuaA" type="Node3D" parent="."]
+position = Vector3(-9.5, 0, -8)
+
+[node name="Haste" type="MeshInstance3D" parent="PosteRuaA"]
+position = Vector3(0, 2.65, 0)
+material_override = SubResource("poste")
+mesh = SubResource("poste_mesh")
+
+[node name="Braco" type="MeshInstance3D" parent="PosteRuaA"]
+position = Vector3(0.48, 5.12, -0.05)
+material_override = SubResource("poste")
+mesh = SubResource("braco_poste")
+
+[node name="Lampada" type="MeshInstance3D" parent="PosteRuaA"]
+position = Vector3(0.95, 5.05, -0.05)
+material_override = SubResource("luz")
+mesh = SubResource("lampada")
+
+[node name="PosteRuaB" type="Node3D" parent="."]
+position = Vector3(9.5, 0, -64)
+
+[node name="Haste" type="MeshInstance3D" parent="PosteRuaB"]
+position = Vector3(0, 2.65, 0)
+material_override = SubResource("poste")
+mesh = SubResource("poste_mesh")
+
+[node name="Braco" type="MeshInstance3D" parent="PosteRuaB"]
+position = Vector3(-0.48, 5.12, -0.05)
+rotation = Vector3(0, 3.14159, 0)
+material_override = SubResource("poste")
+mesh = SubResource("braco_poste")
+
+[node name="Lampada" type="MeshInstance3D" parent="PosteRuaB"]
+position = Vector3(-0.95, 5.05, -0.05)
+material_override = SubResource("luz")
+mesh = SubResource("lampada")
+
+[node name="PosteRuaC" type="Node3D" parent="."]
+position = Vector3(-9.5, 0, -108)
+
+[node name="Haste" type="MeshInstance3D" parent="PosteRuaC"]
+position = Vector3(0, 2.65, 0)
+material_override = SubResource("poste")
+mesh = SubResource("poste_mesh")
+
+[node name="Braco" type="MeshInstance3D" parent="PosteRuaC"]
+position = Vector3(0.48, 5.12, -0.05)
+material_override = SubResource("poste")
+mesh = SubResource("braco_poste")
+
+[node name="Lampada" type="MeshInstance3D" parent="PosteRuaC"]
+position = Vector3(0.95, 5.05, -0.05)
+material_override = SubResource("luz")
+mesh = SubResource("lampada")
+
+[node name="ApoioEstrada" type="Node3D" parent="."]
+position = Vector3(24, 0, -24)
+
+[node name="Plataforma" type="MeshInstance3D" parent="ApoioEstrada"]
+position = Vector3(0, 0.18, 0)
+material_override = SubResource("asfalto_claro")
+mesh = SubResource("piso_posto")
+
+[node name="Cobertura" type="MeshInstance3D" parent="ApoioEstrada"]
+position = Vector3(0, 4.9, 0)
+material_override = SubResource("parede_azul")
+mesh = SubResource("telhado_casa")
+
+[node name="Pilar1" type="MeshInstance3D" parent="ApoioEstrada"]
+position = Vector3(-3.7, 2.45, 0)
+material_override = SubResource("parede_areia")
+mesh = SubResource("poste_mesh")
+
+[node name="Pilar2" type="MeshInstance3D" parent="ApoioEstrada"]
+position = Vector3(3.7, 2.45, 0)
+material_override = SubResource("parede_areia")
+mesh = SubResource("poste_mesh")
