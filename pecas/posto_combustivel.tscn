@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/fuel_station_zone.gd" id="posto"]
+
+[sub_resource type="StandardMaterial3D" id="bomba_material"]
+albedo_color = Color(0.88, 0.20, 0.12, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="visor_material"]
+albedo_color = Color(0.08, 0.19, 0.22, 1)
+roughness = 0.65
+
+[sub_resource type="BoxMesh" id="bomba"]
+size = Vector3(1.0, 2.1, 0.8)
+
+[sub_resource type="BoxMesh" id="visor"]
+size = Vector3(0.7, 0.45, 0.04)
+
+[sub_resource type="BoxShape3D" id="area"]
+size = Vector3(10, 4, 12)
+
+[node name="PostoCombustivel" type="Node3D"]
+
+[node name="Bomba" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.05, 0)
+mesh = SubResource("bomba")
+material_override = SubResource("bomba_material")
+
+[node name="Visor" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.55, 0.421)
+mesh = SubResource("visor")
+material_override = SubResource("visor_material")
+
+[node name="ZonaAbastecimento" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+script = ExtResource("posto")
+caminho_jogo = NodePath("../..")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ZonaAbastecimento"]
+position = Vector3(0, 0.5, 0)
+shape = SubResource("area")

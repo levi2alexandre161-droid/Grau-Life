@@ -12,6 +12,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 - **PISCA** alterna as setas. No Android, use os botões na tela; aceleração, direção e freio aceitam toque simultâneo. Arraste uma área livre para girar a câmera.
 - Leve o café até a área verde do armazém e pare o caminhão nela. A sinalização de freio mostra quando começar a reduzir.
 - Cada entrega concluída paga R$ 500 e salva o saldo e a quantidade de entregas em `user://save.json`. Use Reiniciar para começar outra viagem com o saldo preservado.
+- O posto fica à direita, perto do começo da rodovia. Pare ao lado da bomba: após uma breve espera o combustível sobe gradualmente até 100%, sem custo nesta versão. O aviso desaparece ao sair da área; o consumo atual é bem lento.
 - A entrega fica a 540 m da partida, dentro dos trechos novos da rodovia.
 
 ## O que esta beta já tem
@@ -27,6 +28,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 - A HUD e seus botões são criados ao iniciar a cena; `scripts/hud_controller.gd` recebe sinais do `GameManager` e apresenta um resumo de viagem. A carga começa com integridade de 100%; ainda não há danos ou falha automática. Uma HUD personalizada pode usar o script em um Control e definir no Inspector os caminhos opcionais de Labels, botões e `jogo_path` (o nó `Rodovia`). Os botões da HUD original já são conectados automaticamente.
 - As rotas e marcadores estão em `Rodovia/Rotas`. Em cada rota, aponte `coleta`, `entrega` e a lista ordenada `checkpoints` para seus Marker3D; configure também `nome_rota` e `recompensa_base`. No nó `Rotas`, configure a lista `rotas` e `rota_inicial` (índice começa em zero). A Rota 2 é um percurso experimental na mesma pista; serra e lama ainda não foram construídas. A recuperação verifica o asfalto e colisores físicos; objetos somente visuais não bloqueiam a posição.
 - O caminhão contém `AudioCaminhao` com quatro sons provisórios sintetizados e já conectados. Consulte `assets/audio/README.md` para substituí-los. O pitch e volume do motor seguem a velocidade e o acelerador; a pausa interrompe a reprodução. O modelo atual não possui colisões físicas, portanto impactos reais dependem de integrar uma futura física ao controlador.
+- `PostoCombustivel/ZonaAbastecimento` usa um volume BoxShape3D para verificar a posição do caminhão, que ainda é Node3D. Na cena `pecas/posto_combustivel.tscn` é possível ajustar a caixa, o tempo de espera e a taxa. O sinal `reabastecimento_solicitado` oferece um gancho para outros sistemas de combustível.
 - Renderizador Compatibility para manter a beta leve e facilitar testes Web.
 
 ## Como testar
@@ -37,6 +39,7 @@ O teste automatizado cobre partida, alinhamento das ruas, conclusão de entrega 
 godot --headless --fixed-fps 60 --script tests/mapa.gd
 godot --headless --script tests/estrada_modular.gd
 godot --headless --script tests/atmosfera.gd
+godot --headless --script tests/posto.gd
 ```
 
 Para exportar Web, instale primeiro os modelos de exportação da mesma versão do Godot. Depois:

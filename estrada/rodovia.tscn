@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://estrada/rodovia.gd" id="game"]
+[ext_resource type="PackedScene" path="res://pecas/posto_combustivel.tscn" id="posto"]
 [ext_resource type="Script" path="res://scripts/day_night_atmosphere.gd" id="atmosfera"]
 [ext_resource type="Script" path="res://scripts/road_layout_helper.gd" id="layout"]
 [ext_resource type="PackedScene" path="res://pecas/trecho_modular.tscn" id="modular"]
@@ -424,3 +425,6 @@ position = Vector3(0, 0, -120)
 
 [node name="BairroVisivel" parent="." instance=ExtResource("bairro")]
 position = Vector3(0, 0, 0)
+
+[node name="PostoCombustivel" parent="." instance=ExtResource("posto")]
+position = Vector3(24, 0, -24)

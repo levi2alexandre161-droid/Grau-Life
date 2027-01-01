@@ -11,6 +11,7 @@ const RoadHelper = preload("res://scripts/road_segment_helper.gd")
 @onready var truck: Node3D = $Caminhao
 @onready var destino: Node3D = $Entrega
 @onready var zona_entrega: Area3D = destino.get_node_or_null("ZonaEntrega") as Area3D
+@onready var zona_posto: Area3D = get_node_or_null("PostoCombustivel/ZonaAbastecimento") as Area3D
 @onready var atmosfera: Node3D = $Atmosfera
 @onready var rotas: Node3D = $Rotas
 @onready var audio_caminhao: Node3D = truck.get_node_or_null("AudioCaminhao")
@@ -49,6 +50,7 @@ var lights_on := false
 var blinkers := false
 var touch_mode := false
 var signal_time := 0.0
+var posto_texto := ""
 var notification_text := ""
 var notification_time := 0.0
 
@@ -69,6 +71,8 @@ func _ready() -> void:
 	add_sky_details()
 	build_hud()
 	GameManager.notificacao.connect(show_notification)
+	if is_instance_valid(zona_posto) and zona_posto.has_signal("estado_alterado"):
+		zona_posto.estado_alterado.connect(_atualizar_posto)
 	touch_mode = OS.has_feature("android") or OS.has_feature("web_android")
 	for button in buttons.values(): button.visible = touch_mode
 	get_viewport().size_changed.connect(layout)
@@ -215,6 +219,9 @@ func layout() -> void:
 		buttons.values()[i].size = Vector2(w, h)
 	hud.queue_redraw()
 
+func _atualizar_posto(message: String) -> void:
+	posto_texto = message
+
 func show_notification(message: String) -> void:
 	notification_text = message
 	notification_time = 5.0
@@ -237,6 +244,8 @@ func draw_hud() -> void:
 	hud.draw_rect(Rect2(16, 16, 280, 78), panel,true)
 	hud.draw_string(ThemeDB.fallback_font, Vector2(30, 44), tip, HORIZONTAL_ALIGNMENT_LEFT, 250, 14, Color.WHITE)
 	hud.draw_string(ThemeDB.fallback_font, Vector2(30, 76), "%s | COMB. %s | CARGA %s" % [hud.formatar_dinheiro(GameManager.dinheiro), hud.formatar_porcentagem(GameManager.combustivel), hud.formatar_porcentagem(GameManager.integridade_carga)], HORIZONTAL_ALIGNMENT_LEFT, 250, 14, Color("b7d2e5"))
+	if not posto_texto.is_empty() and not paused:
+		hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5-180, 178), posto_texto, HORIZONTAL_ALIGNMENT_CENTER, 360, 16, Color("aaf0d1"))
 	if notification_time > 0:
 		hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5-180, 150), notification_text, HORIZONTAL_ALIGNMENT_CENTER, 360, 18, Color("ffd76a"))
 	if paused:
