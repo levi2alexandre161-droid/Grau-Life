@@ -2,8 +2,8 @@ extends Control
 
 # Limites em metros do mundo: X para horizontal, Z para vertical.
 @export var limite_x_min := -40.0
-@export var limite_x_max := 40.0
-@export var limite_z_min := -700.0
+@export var limite_x_max := 120.0
+@export var limite_z_min := -1000.0
 @export var limite_z_max := 100.0
 @export_range(0.1, 3.0, 0.1) var escala_icones := 1.0
 @export_node_path("Node3D") var caminho_caminhao: NodePath
@@ -36,9 +36,11 @@ func mapear(posicao: Vector3) -> Vector2:
 func _draw() -> void:
 	if not is_instance_valid(caminhao) or not is_instance_valid(entrega): return
 	draw_rect(Rect2(Vector2.ZERO, size), Color("0b1420e8"))
-	# A faixa representa a estrada reta atual; os limites são configuráveis.
-	draw_line(mapear(Vector3(0, 0, limite_z_min)), mapear(Vector3(0, 0, limite_z_max)), Color("718093"), 14.0)
-	draw_line(mapear(Vector3(0, 0, limite_z_min)), mapear(Vector3(0, 0, limite_z_max)), Color("d8d0a8"), 1.0)
+	# Desenha os centros das peças reais, inclusive curvas.
+	if is_instance_valid(jogo):
+		for pista in jogo.roads:
+			if not is_instance_valid(pista) or not pista.is_visible_in_tree(): continue
+			draw_line(mapear(pista.to_global(Vector3(0, 0, 20))), mapear(pista.to_global(Vector3(0, 0, -20))), Color("718093"), 5.0)
 	var casa := mapear(entrega.global_position)
 	var r := 5.0 * escala_icones
 	draw_rect(Rect2(casa - Vector2(r, r), Vector2(r * 2, r * 2)), Color("ffd05b"))

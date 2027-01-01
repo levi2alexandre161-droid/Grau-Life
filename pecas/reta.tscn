@@ -56,6 +56,9 @@ albedo_color = Color(1, 0.7647, 0.2353, 1)
 material = SubResource("paint7")
 size = Vector3(0.16, 0.02, 4)
 
+[sub_resource type="BoxShape3D" id="piso_colisao"]
+size = Vector3(14, 0.2, 40.08)
+
 [node name="reta" type="Node3D" unique_id=1042243181 groups=["asfalto"]]
 metadata/_edit_group_ = true
 
@@ -90,3 +93,11 @@ mesh = SubResource("box6")
 [node name="Faixa4" type="MeshInstance3D" parent="." unique_id=2052949161]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 16)
 mesh = SubResource("box7")
+
+[node name="PisoEstatico" type="StaticBody3D" parent="."]
+collision_layer = 8
+collision_mask = 0
+
+[node name="Colisao" type="CollisionShape3D" parent="PisoEstatico"]
+position = Vector3(0, -0.1, 0)
+shape = SubResource("piso_colisao")

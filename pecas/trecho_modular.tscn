@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="asfalto"]
+albedo_color = Color(0.2588, 0.2863, 0.3412, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="acostamento"]
+albedo_color = Color(0.38, 0.38, 0.35, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="linha"]
+albedo_color = Color(0.98, 0.78, 0.25, 1)
+
+[sub_resource type="BoxMesh" id="pista"]
+material = SubResource("asfalto")
+size = Vector3(14, 0.16, 40.30)
+
+[sub_resource type="BoxMesh" id="borda"]
+material = SubResource("acostamento")
+size = Vector3(2, 0.1, 40.30)
+
+[sub_resource type="BoxMesh" id="faixa"]
+material = SubResource("linha")
+size = Vector3(0.13, 0.02, 4)
+
+[sub_resource type="BoxShape3D" id="colisao"]
+size = Vector3(18, 0.2, 40.30)
+
+[node name="TrechoModular" type="Node3D" groups=["asfalto"]]
+
+[node name="Pista" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.08, 0)
+mesh = SubResource("pista")
+
+[node name="AcostamentoEsquerdo" type="MeshInstance3D" parent="."]
+position = Vector3(-8, -0.05, 0)
+mesh = SubResource("borda")
+
+[node name="AcostamentoDireito" type="MeshInstance3D" parent="."]
+position = Vector3(8, -0.05, 0)
+mesh = SubResource("borda")
+
+[node name="Faixa1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.01, -12)
+mesh = SubResource("faixa")
+
+[node name="Faixa2" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.01, 0)
+mesh = SubResource("faixa")
+
+[node name="Faixa3" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.01, 12)
+mesh = SubResource("faixa")
+
+[node name="PisoEstatico" type="StaticBody3D" parent="."]
+collision_layer = 8
+collision_mask = 0
+
+[node name="Colisao" type="CollisionShape3D" parent="PisoEstatico"]
+position = Vector3(0, -0.1, 0)
+shape = SubResource("colisao")
+
+[node name="Entrada" type="Marker3D" parent="."]
+position = Vector3(0, 0, 20)
+rotation = Vector3(0, 3.14159265, 0)
+
+[node name="Saida" type="Marker3D" parent="."]
+position = Vector3(0, 0, -20)

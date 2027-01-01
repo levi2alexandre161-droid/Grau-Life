@@ -21,7 +21,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 - Casas coloridas, postes e um ponto de apoio foram adicionados como cenas fixas editáveis no mapa 3D.
 - Interface adaptada à janela, controles de toque ocultos no PC, mapa simples e entrega com reinício.
 - `SaveManager` e `GameManager` já estão registrados como autoloads. A cena `pecas/entrega.tscn` inclui `ZonaEntrega` (Area3D) e seu `CollisionShape3D`; para alterar recompensa ou volume, edite essa cena. O caminhão é Node3D e a zona verifica sua posição usando o volume da caixa, sem depender de sinais de colisão.
-- O minimapa é desenhado em 2D, sem câmera extra. Em `Rodovia > MapaHUD > Minimapa`, ajuste no Inspector os limites X/Z do mundo e a escala dos ícones; posições fora dos limites ficam na borda. A faixa representa a estrada reta atual e não gera o traçado automaticamente. O mapa é ocultado durante a pausa.
+- O minimapa é desenhado em 2D, sem câmera extra. Em `Rodovia > MapaHUD > Minimapa`, ajuste no Inspector os limites X/Z do mundo e a escala dos ícones; posições fora dos limites ficam na borda. Ele desenha os centros das peças do grupo `asfalto` e é ocultado durante a pausa.
 - A HUD e seus botões são criados ao iniciar a cena; `scripts/hud_controller.gd` recebe sinais do `GameManager` e apresenta um resumo de viagem. A carga começa com integridade de 100%; ainda não há danos ou falha automática. Uma HUD personalizada pode usar o script em um Control e definir no Inspector os caminhos opcionais de Labels, botões e `jogo_path` (o nó `Rodovia`). Os botões da HUD original já são conectados automaticamente.
 - As rotas e marcadores estão em `Rodovia/Rotas`. Em cada rota, aponte `coleta`, `entrega` e a lista ordenada `checkpoints` para seus Marker3D; configure também `nome_rota` e `recompensa_base`. No nó `Rotas`, configure a lista `rotas` e `rota_inicial` (índice começa em zero). A Rota 2 é um percurso experimental na mesma pista; serra e lama ainda não foram construídas. A recuperação verifica o asfalto e colisores físicos; objetos somente visuais não bloqueiam a posição.
 - O caminhão contém `AudioCaminhao` com quatro sons provisórios sintetizados e já conectados. Consulte `assets/audio/README.md` para substituí-los. O pitch e volume do motor seguem a velocidade e o acelerador; a pausa interrompe a reprodução. O modelo atual não possui colisões físicas, portanto impactos reais dependem de integrar uma futura física ao controlador.
@@ -33,6 +33,7 @@ O teste automatizado cobre partida, alinhamento das ruas, conclusão de entrega 
 
 ```sh
 godot --headless --fixed-fps 60 --script tests/mapa.gd
+godot --headless --script tests/estrada_modular.gd
 ```
 
 Para exportar Web, instale primeiro os modelos de exportação da mesma versão do Godot. Depois:
@@ -47,8 +48,8 @@ Abra `http://localhost:8080`. Android ainda não tem preset APK nesta beta; para
 
 ## Editar o mapa no Godot mobile
 
-Abra `estrada/rodovia.tscn` na vista 3D. As cenas reutilizáveis ficam em `pecas/`: estradas (`reta.tscn`), árvores, terreno, morros, galpão, área de entrega e viaduto. Cada reta tem 40 m; duplique um nó de estrada e altere sua posição Z para estender o caminho. O caminhão aponta para −Z quando sua rotação Y é zero. Guarde uma cópia antes de sincronizar atualizações.
+Abra `estrada/rodovia.tscn` na vista 3D. A extensão já está em `Rodovia/Estradas/Extensao`, depois de Trecho19. Duplique um `Segmento` ou instancie `pecas/trecho_modular.tscn` como filho de `Extensao`; rotacione em Y para curva ou em X para subida/descida. Os segmentos são organizados na ordem da árvore: selecione `Extensao` e pressione **Alinhar segmentos** no Inspector, depois salve a cena. O nó `Extensao` marca o ponto inicial do percurso; cada peça tem 40 m, acostamento, conectores e piso estático na camada 4. Adicione placas instanciando `pecas/placa.tscn`. Para outras extensões, crie um Node3D, anexe `scripts/road_layout_helper.gd` e coloque suas peças sob ele. Ajuste os limites do minimapa quando necessário. Guarde uma cópia antes de sincronizar atualizações.
 
 ## Limitações atuais
 
-Esta é uma beta visual e de condução simplificada: movimento, suspensão e inclinação são controlados por GDScript, sem corpos rígidos, suspensão por rodas ou colisões físicas com o cenário. O motorista é uma representação geométrica sem esqueleto ou animações; não há caminhada, tráfego, rampas dirigíveis nem economia de combustível persistente. O viaduto e as nuvens são elementos visuais. A pista e o destino podem ser editados no Godot para orientar a próxima etapa de física e mapa.
+Esta é uma beta de condução simplificada: o caminhão é um Node3D, não um corpo físico; o script acompanha a altura das pistas, mas não reage fisicamente a colisões ou à gravidade. Os pisos possuem StaticBody3D para futuros corpos físicos; as emendas foram sobrepostas em curvas leves e precisam de teste com o veículo físico que vier a ser adotado. Objetos como o viaduto são visuais. O motorista é geométrico; não há caminhada, tráfego nem economia de combustível persistente.

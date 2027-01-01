@@ -5,7 +5,7 @@ albedo_color = Color(0.502, 0.6, 0.3137, 1)
 
 [sub_resource type="BoxMesh" id="box0"]
 material = SubResource("paint0")
-size = Vector3(800, 0.4, 800)
+size = Vector3(1200, 0.4, 1600)
 
 [node name="terreno" type="Node3D" unique_id=1087564482]
 metadata/_edit_group_ = true

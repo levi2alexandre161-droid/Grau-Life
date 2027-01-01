@@ -1,6 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://estrada/rodovia.gd" id="game"]
+[ext_resource type="Script" path="res://scripts/road_layout_helper.gd" id="layout"]
+[ext_resource type="PackedScene" path="res://pecas/trecho_modular.tscn" id="modular"]
+[ext_resource type="PackedScene" path="res://pecas/placa.tscn" id="placa"]
 [ext_resource type="Script" path="res://scripts/route_manager.gd" id="rotas"]
 [ext_resource type="Script" path="res://scripts/route_definition.gd" id="rota"]
 [ext_resource type="Script" path="res://scripts/ui/minimap_controller.gd" id="minimap"]
@@ -107,6 +110,41 @@ position = Vector3(3, 0, -540)
 position = Vector3(25, 0, -540)
 
 [node name="Estradas" type="Node3D" parent="."]
+
+[node name="Extensao" type="Node3D" parent="Estradas"]
+position = Vector3(0, 0, -700)
+script = ExtResource("layout")
+
+[node name="Segmento00" parent="Estradas/Extensao" instance=ExtResource("modular")]
+position = Vector3(0.000000, 0.000000, -20.000000)
+rotation = Vector3(0.000000, 0.000000, 0)
+
+[node name="Segmento01" parent="Estradas/Extensao" instance=ExtResource("modular")]
+position = Vector3(1.996668, 0.000000, -59.150083)
+rotation = Vector3(0.000000, -0.100000, 0)
+
+[node name="Segmento02" parent="Estradas/Extensao" instance=ExtResource("modular")]
+position = Vector3(7.891848, 0.000000, -97.905245)
+rotation = Vector3(0.000000, -0.200000, 0)
+
+[node name="Segmento03" parent="Estradas/Extensao" instance=ExtResource("modular")]
+position = Vector3(17.617700, 1.099446, -135.849365)
+rotation = Vector3(0.055000, -0.300000, 0)
+
+[node name="Segmento04" parent="Estradas/Extensao" instance=ExtResource("modular")]
+position = Vector3(29.208266, 2.157662, -173.318514)
+rotation = Vector3(0.000000, -0.300000, 0)
+
+[node name="Segmento05" parent="Estradas/Extensao" instance=ExtResource("modular")]
+position = Vector3(38.864408, 1.058216, -211.280433)
+rotation = Vector3(-0.055000, -0.200000, 0)
+
+[node name="Segmento06" parent="Estradas/Extensao" instance=ExtResource("modular")]
+position = Vector3(44.679678, 0.000000, -250.018270)
+rotation = Vector3(0.000000, -0.100000, 0)
+
+[node name="PlacaExtensao" parent="." instance=ExtResource("placa")]
+position = Vector3(10, 0, -710)
 
 [node name="Vegetacao" type="Node3D" parent="."]
 
@@ -373,7 +411,7 @@ position = Vector3(18, 0, -220)
 scale = Vector3(1, 1.12, 1)
 
 [node name="Terreno" parent="." instance=ExtResource("terreno")]
-position = Vector3(0, 0, -90)
+position = Vector3(0, 0, -400)
 
 [node name="Viaduto" parent="." instance=ExtResource("viaduto")]
 position = Vector3(0, 0, -120)

@@ -1,4 +1,5 @@
 extends Node3D
+const RoadHelper = preload("res://scripts/road_segment_helper.gd")
 
 @export var posicao_camera_cabine := Vector3(0.42, 2.48, -2.91)
 @export_range(0.1, 20.0, 0.1, "or_greater") var aceleracao := 2.1 # m/s²
@@ -281,11 +282,7 @@ func held(action_name: String, key: Key) -> bool:
 	return fingers.has(action_name) or Input.is_physical_key_pressed(key)
 
 func on_road() -> bool:
-	for road in roads:
-		if not is_instance_valid(road) or not road.is_visible_in_tree(): continue
-		var p: Vector3 = road.to_local(truck.global_position)
-		if absf(p.x) <= 6.6 and absf(p.z) <= 20.01: return true
-	return false
+	return RoadHelper.ponto_na_pista(truck.global_position, roads)
 
 func reset() -> void:
 	truck.transform = start_transform
@@ -398,7 +395,7 @@ func _process(dt: float) -> void:
 		$Nuvens.position.x = sin(signal_time * .035) * 8.0
 	var som_gas := false
 	var som_freio := false
-	if not paused and not delivered and GameManager.status_entrega == "em_andamento":
+	if not paused and GameManager.status_entrega != "falhou":
 		var gas := held("GÁS",KEY_W) and fuel > 0
 		var brake := held("FREIO",KEY_S)
 		var axis := float(held("DIR",KEY_D))-float(held("ESQ",KEY_A))
@@ -440,10 +437,14 @@ func _process(dt: float) -> void:
 		suspension += suspension_velocity*dt
 		body_pitch = lerpf(body_pitch,-steer*ratio*.032+float(braking)*.022,1-exp(-dt*3))
 		body_roll = lerpf(body_roll,-yaw_rate*speed*.006,1-exp(-dt*3))
-		truck.position.y = suspension.y
 		truck.rotation.x = body_pitch
 		truck.rotation.z = body_roll
-		truck.position -= truck.basis.z*speed*dt
+		var direcao := Vector3(truck.basis.z.x, 0, truck.basis.z.z).normalized()
+		truck.position -= direcao*speed*dt
+		var superficie := RoadHelper.superficie(truck.global_position, roads)
+		if not superficie.is_empty():
+			var local_piso := to_local(Vector3(truck.global_position.x, superficie.altura, truck.global_position.z))
+			truck.position.y = local_piso.y + suspension.y
 		wheel_spin -= speed*dt/.53
 		for i in wheels.size():
 			wheels[i].rotation.x = wheel_spin
