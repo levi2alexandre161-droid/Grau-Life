@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://c6gsv1l7bkh44"]
 
 [ext_resource type="Script" path="res://scripts/truck_audio.gd" id="truck_audio"]
+[ext_resource type="Script" path="res://scripts/truck_visual_feel.gd" id="visual_feel"]
 [ext_resource type="AudioStream" path="res://assets/audio/motor_loop.wav" id="som_motor"]
 [ext_resource type="AudioStream" path="res://assets/audio/freio_ar.wav" id="som_freio"]
 [ext_resource type="AudioStream" path="res://assets/audio/impacto.wav" id="som_impacto"]
@@ -131,57 +132,63 @@ height = 0.45
 
 [node name="Caminhao" type="Node3D" unique_id=962875740]
 
-[node name="@MeshInstance3D@3" type="MeshInstance3D" parent="." unique_id=1621683654]
+[node name="VisualCavalo" type="Node3D" parent="."]
+
+[node name="@MeshInstance3D@3" type="MeshInstance3D" parent="VisualCavalo" unique_id=1621683654]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, -1.5)
 material_override = SubResource("StandardMaterial3D_slp7w")
 mesh = SubResource("BoxMesh_6tsch")
 
-[node name="@MeshInstance3D@4" type="MeshInstance3D" parent="." unique_id=1948241631]
+[node name="@MeshInstance3D@4" type="MeshInstance3D" parent="VisualCavalo" unique_id=1948241631]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -3)
 material_override = SubResource("StandardMaterial3D_y2fp0")
 mesh = SubResource("BoxMesh_q7vmh")
 
-[node name="@MeshInstance3D@5" type="MeshInstance3D" parent="." unique_id=1814729451]
+[node name="@MeshInstance3D@5" type="MeshInstance3D" parent="VisualCavalo" unique_id=1814729451]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.56, -3.07)
 material_override = SubResource("StandardMaterial3D_jbubs")
 mesh = SubResource("BoxMesh_me7a3")
 
-[node name="@MeshInstance3D@6" type="MeshInstance3D" parent="." unique_id=363227927]
+[node name="@MeshInstance3D@6" type="MeshInstance3D" parent="VisualCavalo" unique_id=363227927]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.38, -2.8)
 material_override = SubResource("StandardMaterial3D_r21jb")
 mesh = SubResource("BoxMesh_oh3dd")
 
 
 
-[node name="@MeshInstance3D@9" type="MeshInstance3D" parent="." unique_id=121238275]
+[node name="@MeshInstance3D@9" type="MeshInstance3D" parent="VisualCavalo" unique_id=121238275]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.45, 2.54, -3.8)
 material_override = SubResource("StandardMaterial3D_cmp3j")
 mesh = SubResource("BoxMesh_qcaxa")
 
 
 
-[node name="Eixo0" type="Node3D" parent="." unique_id=173193074]
+[node name="Eixo0" type="Node3D" parent="VisualCavalo" unique_id=173193074]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.08, 0.53, -3.05)
 
-[node name="@MeshInstance3D@13" type="MeshInstance3D" parent="Eixo0" unique_id=1106232232]
+[node name="Giro" type="Node3D" parent="VisualCavalo/Eixo0"]
+
+[node name="@MeshInstance3D@13" type="MeshInstance3D" parent="VisualCavalo/Eixo0/Giro" unique_id=1106232232]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 material_override = SubResource("StandardMaterial3D_slp7w")
 mesh = SubResource("CylinderMesh_gpy7f")
 
-[node name="@MeshInstance3D@14" type="MeshInstance3D" parent="Eixo0" unique_id=1624758390]
+[node name="@MeshInstance3D@14" type="MeshInstance3D" parent="VisualCavalo/Eixo0/Giro" unique_id=1624758390]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 material_override = SubResource("StandardMaterial3D_r1m4o")
 mesh = SubResource("CylinderMesh_0fvtd")
 
-[node name="Eixo1" type="Node3D" parent="." unique_id=1521645443]
+[node name="Eixo1" type="Node3D" parent="VisualCavalo" unique_id=1521645443]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.08, 0.53, 0.2)
 
-[node name="@MeshInstance3D@16" type="MeshInstance3D" parent="Eixo1" unique_id=1671543714]
+[node name="Giro" type="Node3D" parent="VisualCavalo/Eixo1"]
+
+[node name="@MeshInstance3D@16" type="MeshInstance3D" parent="VisualCavalo/Eixo1/Giro" unique_id=1671543714]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 material_override = SubResource("StandardMaterial3D_slp7w")
 mesh = SubResource("CylinderMesh_aijju")
 
-[node name="@MeshInstance3D@17" type="MeshInstance3D" parent="Eixo1" unique_id=1414289578]
+[node name="@MeshInstance3D@17" type="MeshInstance3D" parent="VisualCavalo/Eixo1/Giro" unique_id=1414289578]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 material_override = SubResource("StandardMaterial3D_r1m4o")
 mesh = SubResource("CylinderMesh_wpdoh")
@@ -189,41 +196,51 @@ mesh = SubResource("CylinderMesh_wpdoh")
 
 
 
-[node name="@MeshInstance3D@21" type="MeshInstance3D" parent="." unique_id=1891745325]
+[node name="@MeshInstance3D@21" type="MeshInstance3D" parent="VisualCavalo" unique_id=1891745325]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.45, 2.54, -3.8)
 material_override = SubResource("StandardMaterial3D_cmp3j")
 mesh = SubResource("BoxMesh_rr2sm")
 
 
 
-[node name="Eixo3" type="Node3D" parent="." unique_id=1887835591]
+[node name="Eixo3" type="Node3D" parent="VisualCavalo" unique_id=1887835591]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.08, 0.53, -3.05)
 
-[node name="@MeshInstance3D@25" type="MeshInstance3D" parent="Eixo3" unique_id=502127029]
+[node name="Giro" type="Node3D" parent="VisualCavalo/Eixo3"]
+
+[node name="@MeshInstance3D@25" type="MeshInstance3D" parent="VisualCavalo/Eixo3/Giro" unique_id=502127029]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 material_override = SubResource("StandardMaterial3D_slp7w")
 mesh = SubResource("CylinderMesh_ysw7k")
 
-[node name="@MeshInstance3D@26" type="MeshInstance3D" parent="Eixo3" unique_id=600377713]
+[node name="@MeshInstance3D@26" type="MeshInstance3D" parent="VisualCavalo/Eixo3/Giro" unique_id=600377713]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 material_override = SubResource("StandardMaterial3D_r1m4o")
 mesh = SubResource("CylinderMesh_p4hc8")
 
-[node name="Eixo4" type="Node3D" parent="." unique_id=1654256994]
+[node name="Eixo4" type="Node3D" parent="VisualCavalo" unique_id=1654256994]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.08, 0.53, 0.2)
 
-[node name="@MeshInstance3D@28" type="MeshInstance3D" parent="Eixo4" unique_id=721792776]
+[node name="Giro" type="Node3D" parent="VisualCavalo/Eixo4"]
+
+[node name="@MeshInstance3D@28" type="MeshInstance3D" parent="VisualCavalo/Eixo4/Giro" unique_id=721792776]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 material_override = SubResource("StandardMaterial3D_slp7w")
 mesh = SubResource("CylinderMesh_a1p7v")
 
-[node name="@MeshInstance3D@29" type="MeshInstance3D" parent="Eixo4" unique_id=1580268600]
+[node name="@MeshInstance3D@29" type="MeshInstance3D" parent="VisualCavalo/Eixo4/Giro" unique_id=1580268600]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 material_override = SubResource("StandardMaterial3D_r1m4o")
 mesh = SubResource("CylinderMesh_jjx1l")
 
 
 
+
+[node name="AnimacaoVisual" type="Node" parent="."]
+script = ExtResource("visual_feel")
+visual_cabine = NodePath("../VisualCavalo")
+eixos_dianteiros = Array[NodePath]([NodePath("../VisualCavalo/Eixo0"), NodePath("../VisualCavalo/Eixo3")])
+rodas_giro = Array[NodePath]([NodePath("../VisualCavalo/Eixo0/Giro"), NodePath("../VisualCavalo/Eixo1/Giro"), NodePath("../VisualCavalo/Eixo3/Giro"), NodePath("../VisualCavalo/Eixo4/Giro"), NodePath("../../Carreta/Roda0"), NodePath("../../Carreta/Roda1"), NodePath("../../Carreta/Roda2"), NodePath("../../Carreta/Roda3")])
 
 [node name="AudioCaminhao" type="Node3D" parent="." node_paths=PackedStringArray("motor_loop", "freio_ar", "impacto", "entrega_ok")]
 script = ExtResource("truck_audio")

@@ -16,6 +16,8 @@ const RoadHelper = preload("res://scripts/road_segment_helper.gd")
 @onready var atmosfera: Node3D = $Atmosfera
 @onready var rotas: Node3D = $Rotas
 @onready var audio_caminhao: Node3D = truck.get_node_or_null("AudioCaminhao")
+@onready var visual_cavalo: Node3D = truck.get_node_or_null("VisualCavalo")
+@onready var animacao_visual: Node = truck.get_node_or_null("AnimacaoVisual")
 @onready var start_transform: Transform3D = truck.transform
 
 var roads: Array = []
@@ -32,7 +34,6 @@ var fingers: Dictionary = {}
 var speed := 0.0
 var reverse_wait := 0.0
 var steer := 0.0
-var wheel_spin := 0.0
 var body_pitch := 0.0
 var body_roll := 0.0
 var suspension := Vector2.ZERO
@@ -58,7 +59,7 @@ var notification_time := 0.0
 
 func _ready() -> void:
 	roads = get_tree().get_nodes_in_group("asfalto")
-	for child in truck.get_children():
+	for child in visual_cavalo.get_children():
 		if child.name.begins_with("Eixo"): wheels.append(child)
 	add_child(camera)
 	camera.current = true
@@ -71,7 +72,7 @@ func _ready() -> void:
 	# A cabine original é composta por duas caixas sólidas; use uma camada
 	# própria para que não tapem a visão de dentro da cabine.
 	for node_name in ["@MeshInstance3D@4", "@MeshInstance3D@5"]:
-		var shell := truck.get_node_or_null(NodePath(node_name)) as VisualInstance3D
+		var shell := visual_cavalo.get_node_or_null(NodePath(node_name)) as VisualInstance3D
 		if shell: shell.layers = 2
 	add_sky_details()
 	build_hud()
@@ -98,15 +99,15 @@ func make_box(parent: Node, position: Vector3, size: Vector3, color: Color) -> M
 	return item
 
 func add_cabin() -> void:
-	make_box(truck, Vector3(0, 2.1, -1.84), Vector3(1.8, .12, .04), Color("27323a"))
-	make_box(truck, Vector3(0, 1.48, -1.82), Vector3(1.55, .1, .035), Color("162730"))
-	make_box(truck, Vector3(-.43, 1.75, -1.78), Vector3(.43, .43, .055), Color("151a1f"))
-	make_box(truck, Vector3(-.73, 1.8, -1.75), Vector3(.08, .58, .13), Color("192128"))
-	make_box(truck, Vector3(.72, 1.8, -1.75), Vector3(.08, .58, .13), Color("192128"))
-	make_box(truck, Vector3(.42, 2.04, -2.9), Vector3(.43, .48, .26), Color("153d50"))
-	make_box(truck, Vector3(.42, 1.77, -2.74), Vector3(.32, .29, .33), Color("111820"))
-	make_box(truck, Vector3(.2, 2.05, -3.04), Vector3(.12, .12, .38), Color("ad7657"))
-	make_box(truck, Vector3(.64, 2.05, -3.04), Vector3(.12, .12, .38), Color("ad7657"))
+	make_box(visual_cavalo, Vector3(0, 2.1, -1.84), Vector3(1.8, .12, .04), Color("27323a"))
+	make_box(visual_cavalo, Vector3(0, 1.48, -1.82), Vector3(1.55, .1, .035), Color("162730"))
+	make_box(visual_cavalo, Vector3(-.43, 1.75, -1.78), Vector3(.43, .43, .055), Color("151a1f"))
+	make_box(visual_cavalo, Vector3(-.73, 1.8, -1.75), Vector3(.08, .58, .13), Color("192128"))
+	make_box(visual_cavalo, Vector3(.72, 1.8, -1.75), Vector3(.08, .58, .13), Color("192128"))
+	make_box(visual_cavalo, Vector3(.42, 2.04, -2.9), Vector3(.43, .48, .26), Color("153d50"))
+	make_box(visual_cavalo, Vector3(.42, 1.77, -2.74), Vector3(.32, .29, .33), Color("111820"))
+	make_box(visual_cavalo, Vector3(.2, 2.05, -3.04), Vector3(.12, .12, .38), Color("ad7657"))
+	make_box(visual_cavalo, Vector3(.64, 2.05, -3.04), Vector3(.12, .12, .38), Color("ad7657"))
 	var steering_wheel := MeshInstance3D.new()
 	var wheel_mesh := TorusMesh.new()
 	wheel_mesh.inner_radius = .19
@@ -115,7 +116,7 @@ func add_cabin() -> void:
 	var wheel_mat := StandardMaterial3D.new()
 	wheel_mat.albedo_color = Color("141b20")
 	steering_wheel.material_override = wheel_mat
-	truck.add_child(steering_wheel)
+	visual_cavalo.add_child(steering_wheel)
 	steering_wheel.position = Vector3(.42, 1.94, -3.0)
 	var head := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
@@ -125,11 +126,11 @@ func add_cabin() -> void:
 	var skin := StandardMaterial3D.new()
 	skin.albedo_color = Color("ad7657")
 	head.material_override = skin
-	truck.add_child(head)
+	visual_cavalo.add_child(head)
 	head.position = Vector3(.42, 2.38, -2.91)
 	head.layers = 2
 	for side in [-1, 1]:
-		var lamp := make_box(truck, Vector3(side*.78, 2.28, -4.13), Vector3(.56, .29, .035), Color("ffdda0"))
+		var lamp := make_box(visual_cavalo, Vector3(side*.78, 2.28, -4.13), Vector3(.56, .29, .035), Color("ffdda0"))
 		lamp.material_override.emission_enabled = true
 		lamp.material_override.emission = Color("ffca75") * .42
 		var headlight := OmniLight3D.new()
@@ -138,20 +139,20 @@ func add_cabin() -> void:
 		headlight.light_energy = 0
 		headlight.omni_range = 19
 		headlight.omni_attenuation = 1.8
-		truck.add_child(headlight)
+		visual_cavalo.add_child(headlight)
 		headlight_nodes.append(headlight)
 		brake_lights.append(make_box(carreta, Vector3(side*.92, 1.23, 2.96), Vector3(.34, .23, .05), Color("5e1512")))
 		var lamp_signal := make_box(carreta, Vector3(side*1.12, 1.23, 2.99), Vector3(.12, .16, .05), Color("542b0b"))
 		signal_lamps.append(lamp_signal)
-		var front_signal := make_box(truck, Vector3(side*1.12, 2.27, -4.18), Vector3(.12, .16, .05), Color("542b0b"))
+		var front_signal := make_box(visual_cavalo, Vector3(side*1.12, 2.27, -4.18), Vector3(.12, .16, .05), Color("542b0b"))
 		signal_lamps.append(front_signal)
-		make_box(truck, Vector3(side*1.43, 2.86, -2.95), Vector3(.32, .23, .16), Color("152b34"))
-	make_box(truck, Vector3(0, 1.31, -3.02), Vector3(.72, .045, .04), Color("343d44"))
-	make_box(truck, Vector3(.22, 1.35, -3.07), Vector3(.12, .26, .12), Color("0b1015"))
-	make_box(truck, Vector3(-.42, 1.85, -1.73), Vector3(.035, .38, .02), Color("b7c9d5"))
-	make_box(truck, Vector3(.43, 1.85, -1.73), Vector3(.035, .38, .02), Color("b7c9d5"))
+		make_box(visual_cavalo, Vector3(side*1.43, 2.86, -2.95), Vector3(.32, .23, .16), Color("152b34"))
+	make_box(visual_cavalo, Vector3(0, 1.31, -3.02), Vector3(.72, .045, .04), Color("343d44"))
+	make_box(visual_cavalo, Vector3(.22, 1.35, -3.07), Vector3(.12, .26, .12), Color("0b1015"))
+	make_box(visual_cavalo, Vector3(-.42, 1.85, -1.73), Vector3(.035, .38, .02), Color("b7c9d5"))
+	make_box(visual_cavalo, Vector3(.43, 1.85, -1.73), Vector3(.035, .38, .02), Color("b7c9d5"))
 	cab_eye.position = posicao_camera_cabine
-	truck.add_child(cab_eye)
+	visual_cavalo.add_child(cab_eye)
 
 func add_sky_details() -> void:
 	# Nuvens low-poly compostas por poucas esferas, leves para o renderizador mobile.
@@ -330,6 +331,7 @@ func reset() -> void:
 	fingers.clear()
 	if audio_caminhao: audio_caminhao.sincronizar_velocidade(speed)
 	if is_instance_valid(carreta): carreta.alinhar()
+	if is_instance_valid(animacao_visual): animacao_visual.reiniciar()
 	follow(1, true)
 
 func recuperar() -> void:
@@ -351,6 +353,7 @@ func recuperar_em(destino_transform: Transform3D) -> void:
 	fingers.clear()
 	if audio_caminhao: audio_caminhao.sincronizar_velocidade(speed)
 	if is_instance_valid(carreta): carreta.alinhar()
+	if is_instance_valid(animacao_visual): animacao_visual.reiniciar()
 	follow(1, true)
 
 func _input(event: InputEvent) -> void:
@@ -384,7 +387,7 @@ func follow(dt: float, snap := false) -> void:
 	var target := truck.global_position + Vector3.UP*2.1 + Vector3.UP*suspension.y
 	if cockpit_view:
 		camera.global_position = cab_eye.global_position
-		camera.global_basis = truck.global_basis * Basis(Vector3.UP,look.x) * Basis(Vector3.RIGHT,look.y)
+		camera.global_basis = cab_eye.global_basis * Basis(Vector3.UP,look.x) * Basis(Vector3.RIGHT,look.y)
 		camera.fov = 73 + minf(absf(speed)*.7,9)
 	else:
 		if is_instance_valid(carreta):
@@ -408,6 +411,8 @@ func _process(dt: float) -> void:
 		$Nuvens.position.x = sin(signal_time * .035) * 8.0
 	var som_gas := false
 	var som_freio := false
+	var freando_visual := false
+	var velocidade_anterior := speed
 	if not paused and GameManager.status_entrega != "falhou":
 		var gas := held("GÁS",KEY_W) and fuel > 0
 		var brake := held("FREIO",KEY_S)
@@ -442,6 +447,7 @@ func _process(dt: float) -> void:
 		else:
 			reverse_wait = 0
 			speed = move_toward(speed,0,dt*(.10+.025*absf(speed)))
+		freando_visual = braking
 		var yaw_rate := steer*lerpf(.64,.28,ratio)*clampf(speed/4,-1,1)*grip*sensibilidade_direcao
 		truck.rotate_y(yaw_rate*dt)
 		var wave := sin(truck.position.z*.055)*.035+sin(truck.position.z*.019+1.4)*.023
@@ -458,10 +464,6 @@ func _process(dt: float) -> void:
 		if not superficie.is_empty():
 			var local_piso := to_local(Vector3(truck.global_position.x, superficie.altura, truck.global_position.z))
 			truck.position.y = local_piso.y + suspension.y
-		wheel_spin -= speed*dt/.53
-		for i in wheels.size():
-			wheels[i].rotation.x = wheel_spin
-			if wheels[i].name in ["Eixo0", "Eixo3"]: wheels[i].rotation.y = steer*.22
 		rpm = lerpf(rpm,700+absf(speed)*68+float(gas or (brake and speed < 0))*520,1-exp(-dt*2.2))
 		gear = clampi(floori(absf(speed)/5)+1,1,6)
 		fuel = maxf(0,fuel-float(gas)*dt*.0018)
@@ -471,11 +473,12 @@ func _process(dt: float) -> void:
 			lamp.material_override.emission = Color("ff2920")*.8 if braking else Color("300a08")
 		if is_instance_valid(carreta):
 			carreta.atualizar(dt, speed)
-			for roda in rodas_carreta:
-				if is_instance_valid(roda): roda.rotation.x = wheel_spin
 		rotas.atualizar_checkpoints()
 		if is_instance_valid(zona_entrega) and zona_entrega.has_method("verificar_caminhao"):
 			if zona_entrega.verificar_caminhao(truck, speed): delivered = true
+	if not paused and GameManager.status_entrega != "falhou" and is_instance_valid(animacao_visual):
+		var aceleracao_visual := (absf(speed) - absf(velocidade_anterior)) / maxf(dt, 0.0001)
+		animacao_visual.atualizar(dt, speed, velocidade_maxima / 3.6, steer, aceleracao_visual, freando_visual, fuel > 0.0)
 	if audio_caminhao: audio_caminhao.atualizar(dt, speed, velocidade_maxima / 3.6, som_gas, som_freio)
 	follow(dt)
 	hud.queue_redraw()

@@ -19,6 +19,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 
 - Cavalo mecânico e carreta low-poly separados, com articulação calculada por script, cabine, motorista simplificado, painel de velocidade/RPM/marcha e câmeras de cabine e terceira pessoa.
 - Aceleração, frenagem, direção, inclinação do chassi, balanço de suspensão visual, rotação das rodas, freio, faróis e setas.
+- A cabine tem balanço, resposta visual à aceleração/frenagem e vibração leve em marcha lenta. Os pivôs dianteiros viram separadamente do giro das rodas; a animação congela durante a pausa.
 - Ciclo de luz diurna, neblina leve, nuvens low-poly, vegetação, morros, estrada prolongada e um viaduto visual.
 - Em `Rodovia/Atmosfera`, ajuste no Inspector as cores dos três céus, densidade da névoa, intensidade da luz, distância das sombras e condição inicial. A névoa usa o recurso comum do WorldEnvironment e não usa volumetria.
 - Casas coloridas, postes e um ponto de apoio foram adicionados como cenas fixas editáveis no mapa 3D.
@@ -41,6 +42,7 @@ godot --headless --script tests/estrada_modular.gd
 godot --headless --script tests/atmosfera.gd
 godot --headless --script tests/posto.gd
 godot --headless --script tests/carreta.gd
+godot --headless --script tests/visual_caminhao.gd
 ```
 
 Para exportar Web, instale primeiro os modelos de exportação da mesma versão do Godot. Depois:
@@ -58,6 +60,8 @@ Abra `http://localhost:8080`. Android ainda não tem preset APK nesta beta; para
 Abra `estrada/rodovia.tscn` na vista 3D. A extensão já está em `Rodovia/Estradas/Extensao`, depois de Trecho19. Duplique um `Segmento` ou instancie `pecas/trecho_modular.tscn` como filho de `Extensao`; rotacione em Y para curva ou em X para subida/descida. Os segmentos são organizados na ordem da árvore: selecione `Extensao` e pressione **Alinhar segmentos** no Inspector, depois salve a cena. O nó `Extensao` marca o ponto inicial do percurso; cada peça tem 40 m, acostamento, conectores e piso estático na camada 4. Adicione placas instanciando `pecas/placa.tscn`. Para outras extensões, crie um Node3D, anexe `scripts/road_layout_helper.gd` e coloque suas peças sob ele. Ajuste os limites do minimapa quando necessário. Guarde uma cópia antes de sincronizar atualizações.
 
 O cavalo `Caminhao` e a instância `Carreta` são irmãos sob `Rodovia`, evitando que a carreta herde a rotação do cavalo. Na cena `pecas/carreta.tscn`, edite o baú e as rodas em relação à origem; no Inspector de `Carreta` ajuste `engate_pos` (local ao cavalo), `pino_rei_pos` (local à carreta), `distancia_engate`, `angulo_max_graus` e `suavizacao_articulacao`. O script de `Rodovia` liga ambos ao iniciar e realinha ao reiniciar ou usar SOCORRO. Se trocar o modelo, alinhe o pino na frente do baú e o engate atrás da cabine.
+
+Em `pecas/caminhao.tscn`, o nó `AnimacaoVisual` usa `scripts/truck_visual_feel.gd` para ajustar os limites da inclinação, vibração e rodas no Inspector. `visual_cabine` aponta para `VisualCavalo`; `eixos_dianteiros` para `VisualCavalo/Eixo0` e `VisualCavalo/Eixo3`; `rodas_giro` para `Giro` em cada um dos quatro eixos e para `Rodovia/Carreta/Roda0` a `Roda3`. Os caminhos da carreta são resolvidos quando a cena principal está aberta; sem carreta, são ignorados. A câmera de cabine é vinculada ao mesmo visual.
 
 ## Limitações atuais
 
