@@ -167,6 +167,8 @@ func add_sky_details() -> void:
 func build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	hud.set_script(preload("res://scripts/hud_controller.gd"))
+	hud.jogo_path = NodePath("../..")
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(hud)
@@ -216,7 +218,7 @@ func draw_hud() -> void:
 	var panel := Color("0b1420e8")
 	hud.draw_rect(Rect2(size.x*.5-194, 12, 388, 105), panel,true)
 	hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5-174, 42), "ESTRADA  /  FRETE DE CAFÉ", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("74edc5"))
-	hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5-174, 79), "%03d km/h" % roundi(absf(speed)*3.6), HORIZONTAL_ALIGNMENT_LEFT, -1, 29, Color.WHITE)
+	hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5-174, 79), hud.formatar_velocidade(speed), HORIZONTAL_ALIGNMENT_LEFT, -1, 29, Color.WHITE)
 	hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5+74, 76), "%s  /  %04d rpm" % ["RÉ" if speed < -0.05 else "%dª" % gear, roundi(rpm)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("c5dbec"))
 	hud.draw_rect(Rect2(size.x*.5-174, 91, 348, 6), Color("334457"),true)
 	hud.draw_rect(Rect2(size.x*.5-174, 91, 348*clampf(rpm/3000.0,0,1), 6), Color("ffbd57") if rpm > 2300 else Color("58e5bd"),true)
@@ -228,7 +230,7 @@ func draw_hud() -> void:
 	if delivered: tip = "CARGA ENTREGUE  /  VIAGEM CONCLUÍDA"
 	hud.draw_rect(Rect2(16, 16, 280, 78), panel,true)
 	hud.draw_string(ThemeDB.fallback_font, Vector2(30, 44), tip, HORIZONTAL_ALIGNMENT_LEFT, 250, 14, Color.WHITE)
-	hud.draw_string(ThemeDB.fallback_font, Vector2(30, 76), "R$ %d  |  ENTREGAS %d" % [GameManager.dinheiro, GameManager.entregas], HORIZONTAL_ALIGNMENT_LEFT, 250, 14, Color("b7d2e5"))
+	hud.draw_string(ThemeDB.fallback_font, Vector2(30, 76), "%s | COMB. %s | CARGA %s" % [hud.formatar_dinheiro(GameManager.dinheiro), hud.formatar_porcentagem(GameManager.combustivel), hud.formatar_porcentagem(GameManager.integridade_carga)], HORIZONTAL_ALIGNMENT_LEFT, 250, 14, Color("b7d2e5"))
 	if notification_time > 0:
 		hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5-180, 150), notification_text, HORIZONTAL_ALIGNMENT_CENTER, 360, 18, Color("ffd76a"))
 	if paused:
@@ -242,7 +244,7 @@ func draw_hud() -> void:
 
 func action(key: String) -> void:
 	match key:
-		"PAUSA": paused = not paused
+		"PAUSA": set_pause(not paused)
 		"CÂMERA": toggle_camera()
 		"LUZ": lights_on = not lights_on
 		"PISCA": blinkers = not blinkers
@@ -250,6 +252,10 @@ func action(key: String) -> void:
 	if key == "PAUSA": get_tree().paused = false
 	if key == "LUZ": buttons[key].text = "FAROL ON" if lights_on else "LUZ"
 	if key == "PISCA": buttons[key].text = "PISCA ON" if blinkers else "PISCA"
+
+func set_pause(value: bool) -> void:
+	paused = value
+	GameManager.definir_pausa(value)
 
 func hold_start(key: String) -> void:
 	if key in ["ESQ","DIR","FREIO","GÁS"]: fingers[key] = true
@@ -283,13 +289,15 @@ func reset() -> void:
 	delivered = false
 	GameManager.reiniciar_entrega()
 	notification_time = 0
-	paused = false
+	set_pause(false)
 	speed = 0
 	reverse_wait = 0
 	steer = 0
 	rpm = 700
 	gear = 1
 	fuel = 100
+	GameManager.definir_combustivel(fuel)
+	GameManager.definir_integridade(100.0)
 	cargo_tons = 12
 	body_pitch = 0
 	body_roll = 0
@@ -302,7 +310,7 @@ func reset() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode in [KEY_ESCAPE,KEY_P]: paused = not paused
+		if event.keycode in [KEY_ESCAPE,KEY_P]: set_pause(not paused)
 		if event.keycode == KEY_R: reset()
 		if event.keycode == KEY_C: toggle_camera()
 		if event.keycode == KEY_L: lights_on = not lights_on
@@ -360,7 +368,7 @@ func _process(dt: float) -> void:
 			lamp.material_override.emission = Color("ff9d28") if flash else Color("301704")
 		$Nuvens.position.x = sin(signal_time * .035) * 8.0
 	get_tree().paused = false
-	if not paused and not delivered:
+	if not paused and not delivered and GameManager.status_entrega == "em_andamento":
 		var gas := held("GÁS",KEY_W) and fuel > 0
 		var brake := held("FREIO",KEY_S)
 		var axis := float(held("DIR",KEY_D))-float(held("ESQ",KEY_A))
@@ -411,6 +419,7 @@ func _process(dt: float) -> void:
 		rpm = lerpf(rpm,700+absf(speed)*68+float(gas or (brake and speed < 0))*520,1-exp(-dt*2.2))
 		gear = clampi(floori(absf(speed)/5)+1,1,6)
 		fuel = maxf(0,fuel-float(gas)*dt*.0018)
+		GameManager.definir_combustivel(fuel)
 		for lamp in brake_lights:
 			lamp.material_override.emission_enabled = braking
 			lamp.material_override.emission = Color("ff2920")*.8 if braking else Color("300a08")

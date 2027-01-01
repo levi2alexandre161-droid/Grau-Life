@@ -3,10 +3,16 @@ extends Node
 signal progresso_alterado(dinheiro: int, entregas: int)
 signal entrega_alterada(status: String)
 signal notificacao(texto: String)
+signal combustivel_alterado(valor: float)
+signal integridade_alterada(valor: float)
+signal pausa_alterada(valor: bool)
 
 var dinheiro := 0
 var entregas := 0
 var status_entrega := "em_andamento"
+var combustivel := 100.0
+var integridade_carga := 100.0
+var pausado := false
 
 func _ready() -> void:
 	var data := SaveManager.load_progress()
@@ -29,4 +35,24 @@ func concluir_entrega(recompensa: int) -> bool:
 
 func reiniciar_entrega() -> void:
 	status_entrega = "em_andamento"
+	entrega_alterada.emit(status_entrega)
+
+func definir_combustivel(valor: float) -> void:
+	var anterior := roundi(combustivel)
+	combustivel = clampf(valor, 0.0, 100.0)
+	if roundi(combustivel) != anterior: combustivel_alterado.emit(combustivel)
+
+func definir_integridade(valor: float) -> void:
+	var anterior := roundi(integridade_carga)
+	integridade_carga = clampf(valor, 0.0, 100.0)
+	if roundi(integridade_carga) != anterior: integridade_alterada.emit(integridade_carga)
+
+func definir_pausa(valor: bool) -> void:
+	if pausado == valor: return
+	pausado = valor
+	pausa_alterada.emit(pausado)
+
+func falhar_entrega() -> void:
+	if status_entrega != "em_andamento": return
+	status_entrega = "falhou"
 	entrega_alterada.emit(status_entrega)
