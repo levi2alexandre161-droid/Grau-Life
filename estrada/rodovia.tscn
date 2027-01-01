@@ -33,10 +33,10 @@ directional_shadow_max_distance = 60
 position = Vector3(3, 0, 0)
 
 [node name="Entrega" parent="." instance=ExtResource("entrega")]
-position = Vector3(3, 0, -180)
+position = Vector3(3, 0, -540)
 
 [node name="Galpao" parent="." instance=ExtResource("galpao")]
-position = Vector3(25, 0, -180)
+position = Vector3(25, 0, -540)
 
 [node name="Estradas" type="Node3D" parent="."]
 

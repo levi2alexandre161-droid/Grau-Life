@@ -9,6 +9,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 - **L** liga os faróis; **P** ou **Esc** pausa; **R** reinicia a entrega.
 - **PISCA** alterna as setas. No Android, use os botões na tela; aceleração, direção e freio aceitam toque simultâneo. Arraste uma área livre para girar a câmera.
 - Leve o café até a área verde do armazém e pare o caminhão nela. A sinalização de freio mostra quando começar a reduzir.
+- A entrega fica a 540 m da partida, dentro dos trechos novos da rodovia.
 
 ## O que esta beta já tem
 
