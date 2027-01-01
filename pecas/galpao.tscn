@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://pdlalpmmtwsj"]
 
 [sub_resource type="StandardMaterial3D" id="paint0"]
 albedo_color = Color(0.8471, 0.7804, 0.651, 1)
@@ -35,25 +35,25 @@ albedo_color = Color(0.3176, 0.3961, 0.451, 1)
 material = SubResource("paint4")
 size = Vector3(0.1, 5, 6)
 
-[node name="galpao" type="Node3D"]
+[node name="galpao" type="Node3D" unique_id=1332899907]
 metadata/_edit_group_ = true
 
-[node name="Predio" type="MeshInstance3D" parent="."]
-position = Vector3(0, 4, 0)
+[node name="Predio" type="MeshInstance3D" parent="." unique_id=1249162423]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
 mesh = SubResource("box0")
 
-[node name="Telhado" type="MeshInstance3D" parent="."]
-position = Vector3(0, 8, 0)
+[node name="Telhado" type="MeshInstance3D" parent="." unique_id=567029933]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 0)
 mesh = SubResource("box1")
 
-[node name="Porta0" type="MeshInstance3D" parent="."]
-position = Vector3(-10.52, 2.5, -9)
+[node name="Porta0" type="MeshInstance3D" parent="." unique_id=1482908469]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.52, 2.5, -9)
 mesh = SubResource("box2")
 
-[node name="Porta1" type="MeshInstance3D" parent="."]
-position = Vector3(-10.52, 2.5, 0)
+[node name="Porta1" type="MeshInstance3D" parent="." unique_id=1658472289]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.52, 2.5, 0)
 mesh = SubResource("box3")
 
-[node name="Porta2" type="MeshInstance3D" parent="."]
-position = Vector3(-10.52, 2.5, 9)
+[node name="Porta2" type="MeshInstance3D" parent="." unique_id=2114609105]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.52, 2.5, 9)
 mesh = SubResource("box4")

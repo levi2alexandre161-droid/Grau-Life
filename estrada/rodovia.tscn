@@ -1,277 +1,238 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://btcrgxpw0tfb3"]
 
-[ext_resource type="Script" path="res://estrada/rodovia.gd" id="game"]
-[ext_resource type="PackedScene" path="res://pecas/arvore.tscn" id="arvore"]
-[ext_resource type="PackedScene" path="res://pecas/caminhao.tscn" id="caminhao"]
-[ext_resource type="PackedScene" path="res://pecas/entrega.tscn" id="entrega"]
-[ext_resource type="PackedScene" path="res://pecas/galpao.tscn" id="galpao"]
-[ext_resource type="PackedScene" path="res://pecas/morro.tscn" id="morro"]
-[ext_resource type="PackedScene" path="res://pecas/reta.tscn" id="reta"]
-[ext_resource type="PackedScene" path="res://pecas/terreno.tscn" id="terreno"]
+[ext_resource type="PackedScene" uid="uid://hmwbcq73djyl" path="res://pecas/arvore.tscn" id="arvore"]
+[ext_resource type="PackedScene" uid="uid://c6gsv1l7bkh44" path="res://pecas/caminhao.tscn" id="caminhao"]
+[ext_resource type="PackedScene" uid="uid://il7xl6rlj4f" path="res://pecas/entrega.tscn" id="entrega"]
+[ext_resource type="PackedScene" uid="uid://pdlalpmmtwsj" path="res://pecas/galpao.tscn" id="galpao"]
+[ext_resource type="Script" uid="uid://dfb6ftjhutxm5" path="res://estrada/rodovia.gd" id="game"]
+[ext_resource type="PackedScene" uid="uid://cudbaxxqarsmy" path="res://pecas/morro.tscn" id="morro"]
+[ext_resource type="PackedScene" uid="uid://c5iev57m0pkh6" path="res://pecas/reta.tscn" id="reta"]
+[ext_resource type="PackedScene" uid="uid://drr16taviccfi" path="res://pecas/terreno.tscn" id="terreno"]
 
 [sub_resource type="Environment" id="Dia"]
 background_mode = 1
-background_color = Color(0.54, 0.80, 0.93, 1)
+background_color = Color(0.54, 0.8, 0.93, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.87, 0.93, 1, 1)
 ambient_light_energy = 0.56
 
-[node name="Rodovia" type="Node3D"]
+[node name="Rodovia" type="Node3D" unique_id=2081905766]
 script = ExtResource("game")
 
-[node name="Ceu" type="WorldEnvironment" parent="."]
+[node name="Ceu" type="WorldEnvironment" parent="." unique_id=2010747812]
 environment = SubResource("Dia")
 
-[node name="Sol" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.908, -0.559, 0)
+[node name="Sol" type="DirectionalLight3D" parent="." unique_id=2106748466]
+transform = Transform3D(0.8477859, 0.41805255, -0.3263299, 0, 0.61532354, 0.78827465, 0.5303387, -0.6682881, 0.5216626, 0, 0, 0)
 shadow_enabled = true
-directional_shadow_max_distance = 60
+directional_shadow_max_distance = 60.0
 
-[node name="Caminhao" parent="." instance=ExtResource("caminhao")]
-position = Vector3(3, 0, 0)
+[node name="Caminhao" parent="." unique_id=1776709246 instance=ExtResource("caminhao")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 0)
 
-[node name="Entrega" parent="." instance=ExtResource("entrega")]
-position = Vector3(3, 0, -180)
+[node name="Entrega" parent="." unique_id=593503678 instance=ExtResource("entrega")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -180)
 
-[node name="Galpao" parent="." instance=ExtResource("galpao")]
-position = Vector3(25, 0, -180)
+[node name="Galpao" parent="." unique_id=1865376368 instance=ExtResource("galpao")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, -180)
 
-[node name="Estradas" type="Node3D" parent="."]
+[node name="Estradas" type="Node3D" parent="." unique_id=1394699763]
 
-[node name="Vegetacao" type="Node3D" parent="."]
+[node name="Trecho00" parent="Estradas" unique_id=536021419 instance=ExtResource("reta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 80)
 
-[node name="Horizonte" type="Node3D" parent="."]
+[node name="Trecho01" parent="Estradas" unique_id=590808517 instance=ExtResource("reta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 40)
 
-[node name="Trecho00" parent="Estradas" instance=ExtResource("reta")]
-position = Vector3(0, 0, 80)
+[node name="Trecho02" parent="Estradas" unique_id=1379138986 instance=ExtResource("reta")]
 
-[node name="Trecho01" parent="Estradas" instance=ExtResource("reta")]
-position = Vector3(0, 0, 40)
+[node name="Trecho03" parent="Estradas" unique_id=2125504695 instance=ExtResource("reta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -40)
 
-[node name="Trecho02" parent="Estradas" instance=ExtResource("reta")]
-position = Vector3(0, 0, 0)
+[node name="Trecho04" parent="Estradas" unique_id=1530731384 instance=ExtResource("reta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -80)
 
-[node name="Trecho03" parent="Estradas" instance=ExtResource("reta")]
-position = Vector3(0, 0, -40)
+[node name="Trecho05" parent="Estradas" unique_id=1764344649 instance=ExtResource("reta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -120)
 
-[node name="Trecho04" parent="Estradas" instance=ExtResource("reta")]
-position = Vector3(0, 0, -80)
+[node name="Trecho06" parent="Estradas" unique_id=1046535253 instance=ExtResource("reta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -160)
 
-[node name="Trecho05" parent="Estradas" instance=ExtResource("reta")]
-position = Vector3(0, 0, -120)
+[node name="Trecho07" parent="Estradas" unique_id=1647677406 instance=ExtResource("reta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -200)
 
-[node name="Trecho06" parent="Estradas" instance=ExtResource("reta")]
-position = Vector3(0, 0, -160)
+[node name="Trecho08" parent="Estradas" unique_id=238116514 instance=ExtResource("reta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -240)
 
-[node name="Trecho07" parent="Estradas" instance=ExtResource("reta")]
-position = Vector3(0, 0, -200)
+[node name="Trecho09" parent="Estradas" unique_id=1989393541 instance=ExtResource("reta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -280)
 
-[node name="Trecho08" parent="Estradas" instance=ExtResource("reta")]
-position = Vector3(0, 0, -240)
+[node name="Vegetacao" type="Node3D" parent="." unique_id=1099078977]
 
-[node name="Trecho09" parent="Estradas" instance=ExtResource("reta")]
-position = Vector3(0, 0, -280)
+[node name="Arvore0" parent="Vegetacao" unique_id=1717076145 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 20)
 
-[node name="Arvore0" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-14, 0, 20)
+[node name="Arvore1" parent="Vegetacao" unique_id=1360341561 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.12, 0, 0, 0, 1, -18, 0, 5)
 
-[node name="Serra0" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(-75, 0, 90)
+[node name="Arvore2" parent="Vegetacao" unique_id=347842008 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.24, 0, 0, 0, 1, -22, 0, -10)
 
-[node name="Arvore1" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-18, 0, 5)
-scale = Vector3(1, 1.12, 1)
+[node name="Arvore3" parent="Vegetacao" unique_id=25503468 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -25)
 
-[node name="Serra1" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(-75, 0, 45)
-scale = Vector3(1, 1.4, 1)
+[node name="Arvore4" parent="Vegetacao" unique_id=182580615 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.12, 0, 0, 0, 1, -18, 0, -40)
 
-[node name="Arvore2" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-22, 0, -10)
-scale = Vector3(1, 1.24, 1)
+[node name="Arvore5" parent="Vegetacao" unique_id=994660315 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.24, 0, 0, 0, 1, -22, 0, -55)
 
-[node name="Serra2" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(-75, 0, 0)
-scale = Vector3(1, 1.8, 1)
+[node name="Arvore6" parent="Vegetacao" unique_id=366813257 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -70)
 
-[node name="Arvore3" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-14, 0, -25)
+[node name="Arvore7" parent="Vegetacao" unique_id=488477852 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.12, 0, 0, 0, 1, -18, 0, -85)
 
-[node name="Serra3" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(-75, 0, -45)
-scale = Vector3(1, 2.2, 1)
+[node name="Arvore8" parent="Vegetacao" unique_id=1889340748 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.24, 0, 0, 0, 1, -22, 0, -100)
 
-[node name="Arvore4" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-18, 0, -40)
-scale = Vector3(1, 1.12, 1)
+[node name="Arvore9" parent="Vegetacao" unique_id=1399664405 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -115)
 
-[node name="Serra4" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(-75, 0, -90)
-scale = Vector3(1, 2.6, 1)
+[node name="Arvore10" parent="Vegetacao" unique_id=285221249 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.12, 0, 0, 0, 1, -18, 0, -130)
 
-[node name="Arvore5" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-22, 0, -55)
-scale = Vector3(1, 1.24, 1)
+[node name="Arvore11" parent="Vegetacao" unique_id=1870119666 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.24, 0, 0, 0, 1, -22, 0, -145)
 
-[node name="Serra5" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(-75, 0, -135)
+[node name="Arvore12" parent="Vegetacao" unique_id=1396361995 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -160)
 
-[node name="Arvore6" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-14, 0, -70)
+[node name="Arvore13" parent="Vegetacao" unique_id=361871942 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.12, 0, 0, 0, 1, -18, 0, -175)
 
-[node name="Serra6" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(-75, 0, -180)
-scale = Vector3(1, 1.4, 1)
+[node name="Arvore14" parent="Vegetacao" unique_id=1492315918 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.24, 0, 0, 0, 1, -22, 0, -190)
 
-[node name="Arvore7" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-18, 0, -85)
-scale = Vector3(1, 1.12, 1)
+[node name="Arvore15" parent="Vegetacao" unique_id=697962556 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -205)
 
-[node name="Serra7" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(-75, 0, -225)
-scale = Vector3(1, 1.8, 1)
+[node name="Arvore16" parent="Vegetacao" unique_id=494032846 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.12, 0, 0, 0, 1, -18, 0, -220)
 
-[node name="Arvore8" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-22, 0, -100)
-scale = Vector3(1, 1.24, 1)
+[node name="Arvore17" parent="Vegetacao" unique_id=458889513 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 20)
 
-[node name="Serra8" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(-75, 0, -270)
-scale = Vector3(1, 2.2, 1)
+[node name="Arvore18" parent="Vegetacao" unique_id=982180386 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.12, 0, 0, 0, 1, 18, 0, 5)
 
-[node name="Arvore9" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-14, 0, -115)
+[node name="Arvore19" parent="Vegetacao" unique_id=1337580766 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.24, 0, 0, 0, 1, 8.691285, -0.08823347, -6.869548)
 
-[node name="Serra9" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(-75, 0, -315)
-scale = Vector3(1, 2.6, 1)
+[node name="Arvore20" parent="Vegetacao" unique_id=2061107219 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -25)
 
-[node name="Arvore10" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-18, 0, -130)
-scale = Vector3(1, 1.12, 1)
+[node name="Arvore21" parent="Vegetacao" unique_id=767927112 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.12, 0, 0, 0, 1, 18, 0, -40)
 
-[node name="Arvore11" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-22, 0, -145)
-scale = Vector3(1, 1.24, 1)
+[node name="Arvore22" parent="Vegetacao" unique_id=232158588 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.24, 0, 0, 0, 1, 22, 0, -55)
 
-[node name="Arvore12" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-14, 0, -160)
+[node name="Arvore23" parent="Vegetacao" unique_id=677883287 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -70)
 
-[node name="Arvore13" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-18, 0, -175)
-scale = Vector3(1, 1.12, 1)
+[node name="Arvore24" parent="Vegetacao" unique_id=1611292683 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.12, 0, 0, 0, 1, 18, 0, -85)
 
-[node name="Arvore14" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-22, 0, -190)
-scale = Vector3(1, 1.24, 1)
+[node name="Arvore25" parent="Vegetacao" unique_id=425390151 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.24, 0, 0, 0, 1, 22, 0, -100)
 
-[node name="Arvore15" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-14, 0, -205)
+[node name="Arvore26" parent="Vegetacao" unique_id=323674799 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -115)
 
-[node name="Arvore16" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(-18, 0, -220)
-scale = Vector3(1, 1.12, 1)
+[node name="Arvore27" parent="Vegetacao" unique_id=1873405083 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.12, 0, 0, 0, 1, 18, 0, -130)
 
-[node name="Arvore17" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(14, 0, 20)
+[node name="Arvore28" parent="Vegetacao" unique_id=1166262315 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.24, 0, 0, 0, 1, 22, 0, -145)
 
-[node name="Serra10" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(75, 0, 90)
+[node name="Arvore29" parent="Vegetacao" unique_id=1274810072 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -160)
 
-[node name="Arvore18" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(18, 0, 5)
-scale = Vector3(1, 1.12, 1)
+[node name="Arvore30" parent="Vegetacao" unique_id=11414677 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.12, 0, 0, 0, 1, 18, 0, -175)
 
-[node name="Serra11" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(75, 0, 45)
-scale = Vector3(1, 1.4, 1)
+[node name="Arvore31" parent="Vegetacao" unique_id=544023795 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.24, 0, 0, 0, 1, 22, 0, -190)
 
-[node name="Arvore19" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(22, 0, -10)
-scale = Vector3(1, 1.24, 1)
+[node name="Arvore32" parent="Vegetacao" unique_id=1830872465 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -205)
 
-[node name="Serra12" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(75, 0, 0)
-scale = Vector3(1, 1.8, 1)
+[node name="Arvore33" parent="Vegetacao" unique_id=1774188305 instance=ExtResource("arvore")]
+transform = Transform3D(1, 0, 0, 0, 1.12, 0, 0, 0, 1, 18, 0, -220)
 
-[node name="Arvore20" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(14, 0, -25)
+[node name="Horizonte" type="Node3D" parent="." unique_id=1420033512]
 
-[node name="Serra13" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(75, 0, -45)
-scale = Vector3(1, 2.2, 1)
+[node name="Serra0" parent="Horizonte" unique_id=1596504002 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -75, 0, 90)
 
-[node name="Arvore21" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(18, 0, -40)
-scale = Vector3(1, 1.12, 1)
+[node name="Serra1" parent="Horizonte" unique_id=153367248 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 1.4, 0, 0, 0, 1, -75, 0, 45)
 
-[node name="Serra14" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(75, 0, -90)
-scale = Vector3(1, 2.6, 1)
+[node name="Serra2" parent="Horizonte" unique_id=798674251 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 1.8, 0, 0, 0, 1, -75, 0, 0)
 
-[node name="Arvore22" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(22, 0, -55)
-scale = Vector3(1, 1.24, 1)
+[node name="Serra3" parent="Horizonte" unique_id=1369583901 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 2.2, 0, 0, 0, 1, -75, 0, -45)
 
-[node name="Serra15" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(75, 0, -135)
+[node name="Serra4" parent="Horizonte" unique_id=548767720 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 2.6, 0, 0, 0, 1, -75, 0, -90)
 
-[node name="Arvore23" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(14, 0, -70)
+[node name="Serra5" parent="Horizonte" unique_id=600143666 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -75, 0, -135)
 
-[node name="Serra16" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(75, 0, -180)
-scale = Vector3(1, 1.4, 1)
+[node name="Serra6" parent="Horizonte" unique_id=605750555 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 1.4, 0, 0, 0, 1, -75, 0, -180)
 
-[node name="Arvore24" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(18, 0, -85)
-scale = Vector3(1, 1.12, 1)
+[node name="Serra7" parent="Horizonte" unique_id=283834112 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 1.8, 0, 0, 0, 1, -75, 0, -225)
 
-[node name="Serra17" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(75, 0, -225)
-scale = Vector3(1, 1.8, 1)
+[node name="Serra8" parent="Horizonte" unique_id=1543233175 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 2.2, 0, 0, 0, 1, -75, 0, -270)
 
-[node name="Arvore25" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(22, 0, -100)
-scale = Vector3(1, 1.24, 1)
+[node name="Serra9" parent="Horizonte" unique_id=1701991154 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 2.6, 0, 0, 0, 1, -75, 0, -315)
 
-[node name="Serra18" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(75, 0, -270)
-scale = Vector3(1, 2.2, 1)
+[node name="Serra10" parent="Horizonte" unique_id=541728099 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75, 0, 90)
 
-[node name="Arvore26" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(14, 0, -115)
+[node name="Serra11" parent="Horizonte" unique_id=2108356334 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 1.4, 0, 0, 0, 1, 75, 0, 45)
 
-[node name="Serra19" parent="Horizonte" instance=ExtResource("morro")]
-position = Vector3(75, 0, -315)
-scale = Vector3(1, 2.6, 1)
+[node name="Serra12" parent="Horizonte" unique_id=230061356 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 1.8, 0, 0, 0, 1, 75, 0, 0)
 
-[node name="Arvore27" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(18, 0, -130)
-scale = Vector3(1, 1.12, 1)
+[node name="Serra13" parent="Horizonte" unique_id=306863679 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 2.2, 0, 0, 0, 1, 75, 0, -45)
 
-[node name="Arvore28" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(22, 0, -145)
-scale = Vector3(1, 1.24, 1)
+[node name="Serra14" parent="Horizonte" unique_id=88286495 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 2.6, 0, 0, 0, 1, 75, 0, -90)
 
-[node name="Arvore29" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(14, 0, -160)
+[node name="Serra15" parent="Horizonte" unique_id=1052283000 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75, 0, -135)
 
-[node name="Arvore30" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(18, 0, -175)
-scale = Vector3(1, 1.12, 1)
+[node name="Serra16" parent="Horizonte" unique_id=164551034 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 1.4, 0, 0, 0, 1, 75, 0, -180)
 
-[node name="Arvore31" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(22, 0, -190)
-scale = Vector3(1, 1.24, 1)
+[node name="Serra17" parent="Horizonte" unique_id=1693016860 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 1.8, 0, 0, 0, 1, 75, 0, -225)
 
-[node name="Arvore32" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(14, 0, -205)
+[node name="Serra18" parent="Horizonte" unique_id=2031320009 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 2.2, 0, 0, 0, 1, 75, 0, -270)
 
-[node name="Arvore33" parent="Vegetacao" instance=ExtResource("arvore")]
-position = Vector3(18, 0, -220)
-scale = Vector3(1, 1.12, 1)
+[node name="Serra19" parent="Horizonte" unique_id=1946676 instance=ExtResource("morro")]
+transform = Transform3D(1, 0, 0, 0, 2.6, 0, 0, 0, 1, 75, 0, -315)
 
-[node name="Terreno" parent="." instance=ExtResource("terreno")]
-position = Vector3(0, 0, -90)
+[node name="Terreno" parent="." unique_id=570109920 instance=ExtResource("terreno")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -90)
 metadata/_edit_lock_ = true
