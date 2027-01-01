@@ -1,6 +1,11 @@
 extends Node3D
 
 @export var posicao_camera_cabine := Vector3(0.42, 2.48, -2.91)
+@export_range(0.1, 20.0, 0.1, "or_greater") var aceleracao := 2.1 # m/s²
+@export_range(1.0, 150.0, 1.0, "or_greater") var velocidade_maxima := 100.8 # km/h
+@export_range(1.0, 50.0, 1.0, "or_greater") var velocidade_re := 18.0 # km/h
+@export_range(0.1, 30.0, 0.1, "or_greater") var forca_freio := 9.5 # m/s²
+@export_range(0.1, 3.0, 0.1, "or_greater") var sensibilidade_direcao := 1.0
 
 @onready var truck: Node3D = $Caminhao
 @onready var destino: Node3D = $Entrega
@@ -18,6 +23,7 @@ var hud := Control.new()
 var buttons: Dictionary = {}
 var fingers: Dictionary = {}
 var speed := 0.0
+var reverse_wait := 0.0
 var steer := 0.0
 var wheel_spin := 0.0
 var body_pitch := 0.0
@@ -203,14 +209,14 @@ func draw_hud() -> void:
 	var panel := Color("0b1420e8")
 	hud.draw_rect(Rect2(size.x*.5-194, 12, 388, 105), panel,true)
 	hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5-174, 42), "ESTRADA  /  FRETE DE CAFÉ", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("74edc5"))
-	hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5-174, 79), "%03d km/h" % roundi(speed*3.6), HORIZONTAL_ALIGNMENT_LEFT, -1, 29, Color.WHITE)
-	hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5+74, 76), "%dª  /  %04d rpm" % [gear, roundi(rpm)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("c5dbec"))
+	hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5-174, 79), "%03d km/h" % roundi(absf(speed)*3.6), HORIZONTAL_ALIGNMENT_LEFT, -1, 29, Color.WHITE)
+	hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5+74, 76), "%s  /  %04d rpm" % ["RÉ" if speed < -0.05 else "%dª" % gear, roundi(rpm)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("c5dbec"))
 	hud.draw_rect(Rect2(size.x*.5-174, 91, 348, 6), Color("334457"),true)
 	hud.draw_rect(Rect2(size.x*.5-174, 91, 348*clampf(rpm/3000.0,0,1), 6), Color("ffbd57") if rpm > 2300 else Color("58e5bd"),true)
 	var local := destino.to_local(truck.global_position)
 	var distance := truck.global_position.distance_to(destino.global_position)
 	var tip := "ARMAZÉM  /  %.1f km" % (distance/1000.0)
-	var stopping_distance := speed*speed/(2.0*(9.5+speed*.23))+1.5
+	var stopping_distance := speed*speed/(2.0*maxf(forca_freio,0.1))+1.5
 	if distance < maxf(42,stopping_distance+24): tip = "PÁTIO À FRENTE  /  ESTACIONE NA ÁREA VERDE"
 	if speed > 2 and distance < stopping_distance+2: tip = "FREIE PARA ESTACIONAR"
 	if delivered: tip = "CARGA ENTREGUE  /  VIAGEM CONCLUÍDA"
@@ -275,6 +281,7 @@ func reset() -> void:
 	delivered = false
 	paused = false
 	speed = 0
+	reverse_wait = 0
 	steer = 0
 	rpm = 700
 	gear = 1
@@ -319,14 +326,14 @@ func follow(dt: float, snap := false) -> void:
 	if cockpit_view:
 		camera.global_position = cab_eye.global_position
 		camera.global_basis = truck.global_basis * Basis(Vector3.UP,look.x) * Basis(Vector3.RIGHT,look.y)
-		camera.fov = 73 + minf(speed*.7,9)
+		camera.fov = 73 + minf(absf(speed)*.7,9)
 	else:
 		var offset := truck.global_basis * (Basis(Vector3.UP, look.x) * Vector3(0,4.1+look.y*3.0,15))
 		var weight := 1.0 if snap else 1-exp(-dt*3.5)
 		camera.global_position = camera.global_position.lerp(target+offset,weight)
 		var desired := camera.global_transform.looking_at(target+Vector3.UP*.48,Vector3.UP).basis
 		camera.global_basis = camera.global_basis.orthonormalized().slerp(desired, weight)
-		camera.fov = lerpf(camera.fov,69+minf(speed*.38,12),1-exp(-dt*2.2))
+		camera.fov = lerpf(camera.fov,69+minf(absf(speed)*.38,12),1-exp(-dt*2.2))
 
 func _process(dt: float) -> void:
 	signal_time += dt
@@ -353,20 +360,40 @@ func _process(dt: float) -> void:
 		var brake := held("FREIO",KEY_S)
 		var axis := float(held("DIR",KEY_D))-float(held("ESQ",KEY_A))
 		var onroute := on_road()
-		var ratio := clampf(speed/28.0,0,1)
+		var ratio := clampf(absf(speed)/maxf(velocidade_maxima/3.6,0.1),0,1)
 		var grip := 1.0 if onroute else .52
-		steer = move_toward(steer,axis,dt*1.8)
-		var target_speed := 28.0 if gas else 0.0
-		if brake: speed = move_toward(speed,0,dt*(9.5+speed*.23))
-		elif target_speed > speed: speed = minf(speed+dt*(2.1-1.0*ratio)*grip,target_speed)
-		else: speed = move_toward(speed,target_speed,dt*(.18+.055*speed))
-		var yaw_rate := steer*lerpf(.64,.19,ratio)*minf(speed/4,1)*grip
+		steer = move_toward(steer,axis*lerpf(1.0,0.38,ratio),dt*1.8*sensibilidade_direcao)
+		var braking := false
+		if brake and not gas:
+			if speed > 0.05:
+				braking = true
+				speed = move_toward(speed,0,dt*forca_freio)
+				reverse_wait = 0
+			else:
+				reverse_wait += dt
+				if reverse_wait >= 0.35:
+					speed = move_toward(speed,-velocidade_re/3.6,dt*aceleracao*0.65*grip)
+		elif gas and not brake:
+			reverse_wait = 0
+			if speed < -0.05:
+				braking = true
+				speed = move_toward(speed,0,dt*forca_freio)
+			else:
+				speed = move_toward(speed,velocidade_maxima/3.6,dt*aceleracao*(1.0-0.48*ratio)*grip)
+		elif gas and brake:
+			reverse_wait = 0
+			braking = true
+			speed = move_toward(speed,0,dt*forca_freio)
+		else:
+			reverse_wait = 0
+			speed = move_toward(speed,0,dt*(.10+.025*absf(speed)))
+		var yaw_rate := steer*lerpf(.64,.28,ratio)*clampf(speed/4,-1,1)*grip*sensibilidade_direcao
 		truck.rotate_y(yaw_rate*dt)
 		var wave := sin(truck.position.z*.055)*.035+sin(truck.position.z*.019+1.4)*.023
-		var target_susp := Vector2(wave-.018*ratio+float(brake)*.04,wave+.014*ratio)
+		var target_susp := Vector2(wave-.018*ratio+float(braking)*.04,wave+.014*ratio)
 		suspension_velocity += (target_susp-suspension)*dt*31-suspension_velocity*dt*8
 		suspension += suspension_velocity*dt
-		body_pitch = lerpf(body_pitch,-steer*minf(speed/26,1)*.032+float(brake)*.022,1-exp(-dt*3))
+		body_pitch = lerpf(body_pitch,-steer*ratio*.032+float(braking)*.022,1-exp(-dt*3))
 		body_roll = lerpf(body_roll,-yaw_rate*speed*.006,1-exp(-dt*3))
 		truck.position.y = suspension.y
 		truck.rotation.x = body_pitch
@@ -376,13 +403,13 @@ func _process(dt: float) -> void:
 		for i in wheels.size():
 			wheels[i].rotation.x = wheel_spin
 			if i == 0 or i == 3: wheels[i].rotation.y = steer*.22
-		rpm = lerpf(rpm,700+speed*68+float(gas)*520,1-exp(-dt*2.2))
-		gear = clampi(floori(speed/5)+1,1,6)
+		rpm = lerpf(rpm,700+absf(speed)*68+float(gas or (brake and speed < 0))*520,1-exp(-dt*2.2))
+		gear = clampi(floori(absf(speed)/5)+1,1,6)
 		fuel = maxf(0,fuel-float(gas)*dt*.0018)
 		for lamp in brake_lights:
-			lamp.material_override.emission_enabled = brake
-			lamp.material_override.emission = Color("ff2920")*.8 if brake else Color("300a08")
+			lamp.material_override.emission_enabled = braking
+			lamp.material_override.emission = Color("ff2920")*.8 if braking else Color("300a08")
 		var offset := destino.to_local(truck.global_position)
-		if absf(offset.z)<5 and absf(offset.x)<2 and speed<.1: delivered = true
+		if absf(offset.z)<5 and absf(offset.x)<2 and absf(speed)<.1: delivered = true
 	follow(dt)
 	hud.queue_redraw()
