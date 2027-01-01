@@ -21,7 +21,7 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(jogo):
 		visible = false
 		return
-	visible = not jogo.paused
+	visible = not GameManager.pausado
 	if visible and is_instance_valid(caminhao) and is_instance_valid(entrega):
 		queue_redraw()
 

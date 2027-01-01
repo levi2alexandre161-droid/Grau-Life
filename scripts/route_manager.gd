@@ -51,7 +51,7 @@ func reiniciar_checkpoints() -> void:
 	ultimo_checkpoint = -1
 
 func atualizar_checkpoints() -> void:
-	if not rota or not caminhao: return
+	if not is_instance_valid(rota) or not is_instance_valid(caminhao): return
 	var proximo := ultimo_checkpoint + 1
 	if proximo >= rota.checkpoints.size(): return
 	var ponto: Node3D = rota.marcador(rota.checkpoints[proximo])
@@ -62,7 +62,9 @@ func atualizar_checkpoints() -> void:
 		checkpoint_alcancado.emit(proximo)
 
 func _ponto_livre(ponto: Node3D) -> bool:
-	if not ponto or not jogo or not RoadHelper.ponto_na_pista(ponto.global_position, jogo.roads): return false
+	if not is_instance_valid(ponto) or not is_instance_valid(jogo) or not is_instance_valid(caminhao): return false
+	if not RoadHelper.ponto_na_pista(ponto.global_position, jogo.roads): return false
+	if not caminhao.is_inside_tree() or caminhao.get_world_3d() == null: return false
 	var box := BoxShape3D.new()
 	box.size = Vector3(2.2, 3.0, 7.5)
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -75,8 +77,8 @@ func _ponto_livre(ponto: Node3D) -> bool:
 # Prefere o checkpoint mais recente; se ocupado ou fora da estrada,
 # tenta os anteriores e por último a coleta/início. Não teleporta sem lugar livre.
 func recuperar_caminhao() -> bool:
-	if not rota or not caminhao or not jogo: return false
-	for indice in range(ultimo_checkpoint, -1, -1):
+	if not is_instance_valid(rota) or not is_instance_valid(caminhao) or not is_instance_valid(jogo): return false
+	for indice in range(mini(ultimo_checkpoint, rota.checkpoints.size() - 1), -1, -1):
 		var ponto: Node3D = rota.marcador(rota.checkpoints[indice])
 		if _ponto_livre(ponto):
 			jogo.recuperar_em(ponto.global_transform)

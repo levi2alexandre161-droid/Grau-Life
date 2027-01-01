@@ -24,9 +24,15 @@ var combustivel := 100.0
 var integridade := 100.0
 var status := "em_andamento"
 var pausado := false
+var jogo_tem_velocidade := false
 
 func _ready() -> void:
 	jogo = get_node_or_null(jogo_path) if not jogo_path.is_empty() else null
+	if is_instance_valid(jogo) and not velocidade_label.is_empty():
+		for propriedade in jogo.get_property_list():
+			if propriedade.name == "speed":
+				jogo_tem_velocidade = true
+				break
 	GameManager.progresso_alterado.connect(_ao_progresso)
 	GameManager.combustivel_alterado.connect(_ao_combustivel)
 	GameManager.integridade_alterada.connect(_ao_integridade)
@@ -82,7 +88,7 @@ func formatar_dinheiro(valor: int) -> String:
 	return "$ %d" % valor
 
 func _process(_delta: float) -> void:
-	if is_instance_valid(jogo): _escrever(velocidade_label, formatar_velocidade(jogo.speed))
+	if jogo_tem_velocidade and is_instance_valid(jogo): _escrever(velocidade_label, formatar_velocidade(jogo.speed))
 
 func _escrever(caminho: NodePath, texto: String) -> void:
 	if caminho.is_empty(): return

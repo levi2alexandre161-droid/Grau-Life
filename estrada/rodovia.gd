@@ -9,6 +9,7 @@ extends Node3D
 
 @onready var truck: Node3D = $Caminhao
 @onready var destino: Node3D = $Entrega
+@onready var zona_entrega: Area3D = destino.get_node_or_null("ZonaEntrega") as Area3D
 @onready var sun: DirectionalLight3D = $Sol
 @onready var rotas: Node3D = $Rotas
 @onready var audio_caminhao: Node3D = truck.get_node_or_null("AudioCaminhao")
@@ -148,6 +149,15 @@ func add_sky_details() -> void:
 	var cloud_root := Node3D.new()
 	cloud_root.name = "Nuvens"
 	add_child(cloud_root)
+	var small_mesh := SphereMesh.new()
+	small_mesh.radius = 4.0
+	small_mesh.height = 5.4
+	var large_mesh := SphereMesh.new()
+	large_mesh.radius = 5.5
+	large_mesh.height = 7.425
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("f3fbff")
+	material.roughness = 1
 	for i in 9:
 		var cloud := Node3D.new()
 		cloud.position = Vector3(-105.0 + float(i % 3) * 105.0, 38.0 + float(i % 2) * 8.0, 65.0 - float(i / 3) * 140.0)
@@ -155,13 +165,7 @@ func add_sky_details() -> void:
 		cloud_root.add_child(cloud)
 		for j in 4:
 			var puff := MeshInstance3D.new()
-			var sphere := SphereMesh.new()
-			sphere.radius = 5.5 if j == 1 else 4.0
-			sphere.height = sphere.radius * 1.35
-			puff.mesh = sphere
-			var material := StandardMaterial3D.new()
-			material.albedo_color = Color("f3fbff")
-			material.roughness = 1
+			puff.mesh = large_mesh if j == 1 else small_mesh
 			puff.material_override = material
 			cloud.add_child(puff)
 			puff.position = Vector3(float(j) * 5.2 - 7.5, .4 if j == 1 else 0.0, sin(float(j) * 1.4) * 2.1)
@@ -252,7 +256,6 @@ func action(key: String) -> void:
 		"PISCA": blinkers = not blinkers
 		"REINICIAR": reset()
 		"SOCORRO": recuperar()
-	if key == "PAUSA": get_tree().paused = false
 	if key == "LUZ": buttons[key].text = "FAROL ON" if lights_on else "LUZ"
 	if key == "PISCA": buttons[key].text = "PISCA ON" if blinkers else "PISCA"
 
@@ -393,7 +396,6 @@ func _process(dt: float) -> void:
 			lamp.material_override.emission_enabled = flash
 			lamp.material_override.emission = Color("ff9d28") if flash else Color("301704")
 		$Nuvens.position.x = sin(signal_time * .035) * 8.0
-	get_tree().paused = false
 	var som_gas := false
 	var som_freio := false
 	if not paused and not delivered and GameManager.status_entrega == "em_andamento":
@@ -454,7 +456,8 @@ func _process(dt: float) -> void:
 			lamp.material_override.emission_enabled = braking
 			lamp.material_override.emission = Color("ff2920")*.8 if braking else Color("300a08")
 		rotas.atualizar_checkpoints()
-		if destino.get_node("ZonaEntrega").verificar_caminhao(truck, speed): delivered = true
+		if is_instance_valid(zona_entrega) and zona_entrega.has_method("verificar_caminhao"):
+			if zona_entrega.verificar_caminhao(truck, speed): delivered = true
 	if audio_caminhao: audio_caminhao.atualizar(dt, speed, velocidade_maxima / 3.6, som_gas, som_freio)
 	follow(dt)
 	hud.queue_redraw()
