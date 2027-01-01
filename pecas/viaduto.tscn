@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="concreto"]
+albedo_color = Color(0.34, 0.39, 0.44, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="pilar"]
+albedo_color = Color(0.25, 0.3, 0.35, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="faixa"]
+albedo_color = Color(0.93, 0.8, 0.48, 1)
+
+[sub_resource type="BoxMesh" id="tabuleiro"]
+size = Vector3(22, 1.35, 10)
+
+[sub_resource type="BoxMesh" id="apoio"]
+size = Vector3(1.8, 5.4, 2.3)
+
+[sub_resource type="BoxMesh" id="guarda"]
+size = Vector3(0.32, 0.7, 10)
+
+[sub_resource type="BoxMesh" id="listra"]
+size = Vector3(0.25, 0.12, 1.25)
+
+[node name="Viaduto" type="Node3D"]
+
+[node name="Tabuleiro" type="MeshInstance3D" parent="."]
+position = Vector3(0, 6.1, 0)
+material_override = SubResource("concreto")
+mesh = SubResource("tabuleiro")
+
+[node name="PilarEsquerdo" type="MeshInstance3D" parent="."]
+position = Vector3(-8.3, 2.7, 0)
+material_override = SubResource("pilar")
+mesh = SubResource("apoio")
+
+[node name="PilarDireito" type="MeshInstance3D" parent="."]
+position = Vector3(8.3, 2.7, 0)
+material_override = SubResource("pilar")
+mesh = SubResource("apoio")
+
+[node name="ProtecaoEsquerda" type="MeshInstance3D" parent="."]
+position = Vector3(-10.85, 6.75, 0)
+material_override = SubResource("pilar")
+mesh = SubResource("guarda")
+
+[node name="ProtecaoDireita" type="MeshInstance3D" parent="."]
+position = Vector3(10.85, 6.75, 0)
+material_override = SubResource("pilar")
+mesh = SubResource("guarda")
+
+[node name="FaixaAlerta" type="MeshInstance3D" parent="."]
+position = Vector3(0, 5.37, 0)
+material_override = SubResource("faixa")
+mesh = SubResource("listra")

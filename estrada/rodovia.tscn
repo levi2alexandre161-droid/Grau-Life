@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://pecas/morro.tscn" id="morro"]
 [ext_resource type="PackedScene" path="res://pecas/reta.tscn" id="reta"]
 [ext_resource type="PackedScene" path="res://pecas/terreno.tscn" id="terreno"]
+[ext_resource type="PackedScene" path="res://pecas/viaduto.tscn" id="viaduto"]
 
 [sub_resource type="Environment" id="Dia"]
 background_mode = 1
@@ -71,6 +72,36 @@ position = Vector3(0, 0, -240)
 
 [node name="Trecho09" parent="Estradas" instance=ExtResource("reta")]
 position = Vector3(0, 0, -280)
+
+[node name="Trecho10" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -320)
+
+[node name="Trecho11" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -360)
+
+[node name="Trecho12" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -400)
+
+[node name="Trecho13" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -440)
+
+[node name="Trecho14" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -480)
+
+[node name="Trecho15" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -520)
+
+[node name="Trecho16" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -560)
+
+[node name="Trecho17" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -600)
+
+[node name="Trecho18" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -640)
+
+[node name="Trecho19" parent="Estradas" instance=ExtResource("reta")]
+position = Vector3(0, 0, -680)
 
 [node name="Arvore0" parent="Vegetacao" instance=ExtResource("arvore")]
 position = Vector3(-14, 0, 20)
@@ -274,4 +305,7 @@ scale = Vector3(1, 1.12, 1)
 
 [node name="Terreno" parent="." instance=ExtResource("terreno")]
 position = Vector3(0, 0, -90)
+
+[node name="Viaduto" parent="." instance=ExtResource("viaduto")]
+position = Vector3(0, 0, -120)
 metadata/_edit_lock_ = true

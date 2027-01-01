@@ -2,115 +2,370 @@ extends Node3D
 
 @onready var truck: Node3D = $Caminhao
 @onready var destino: Node3D = $Entrega
-@onready var partida: Transform3D = truck.transform
-var roads: Array[Node] = []
-var camera=Camera3D.new()
-var speed=0.0
-var steer=0.0
-var delivered=false
-var status=Label.new()
-var fingers={}
-var controls={}
-var wheels=[]
+@onready var sun: DirectionalLight3D = $Sol
+@onready var start_transform: Transform3D = truck.transform
 
-func on_road():
-	for road in roads:
-		if not is_instance_valid(road) or not road.is_visible_in_tree(): continue
-		var p=road.to_local(truck.global_position)
-		if absf(p.x)<=6.6 and absf(p.z)<=20.01: return true
-	return false
+var roads: Array = []
+var wheels: Array[Node3D] = []
+var brake_lights: Array[MeshInstance3D] = []
+var headlight_nodes: Array[OmniLight3D] = []
+var signal_lamps: Array[MeshInstance3D] = []
+var camera := Camera3D.new()
+var cab_eye := Marker3D.new()
+var hud := Control.new()
+var buttons: Dictionary = {}
+var fingers: Dictionary = {}
+var speed := 0.0
+var steer := 0.0
+var wheel_spin := 0.0
+var body_pitch := 0.0
+var body_roll := 0.0
+var suspension := Vector2.ZERO
+var suspension_velocity := Vector2.ZERO
+var rpm := 700.0
+var gear := 1
+var fuel := 100.0
+var cargo_tons := 12.0
+var delivered := false
+var paused := false
+var cockpit_view := false
+var look := Vector2.ZERO
+var look_id := -2
+var look_origin := Vector2.ZERO
+var look_start := Vector2.ZERO
+var lights_on := false
+var blinkers := false
+var clock := .36
+var touch_mode := false
+var signal_time := 0.0
 
-func _ready():
-	roads=get_tree().get_nodes_in_group("asfalto")
+func _ready() -> void:
+	roads = get_tree().get_nodes_in_group("asfalto")
 	for child in truck.get_children():
 		if child.name.begins_with("Eixo"): wheels.append(child)
 	add_child(camera)
-	var layer=CanvasLayer.new()
-	add_child(layer)
-	layer.add_child(status)
-	status.add_theme_font_size_override("font_size",26)
-	status.add_theme_constant_override("outline_size",9)
-	status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	for key in ["ESQ","DIR","FREIO","GÁS","REINICIAR"]:
-		var label=Label.new()
-		layer.add_child(label)
-		label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-		label.text=key
-		label.add_theme_font_size_override("font_size",21)
-		var style=StyleBoxFlat.new()
-		style.bg_color=Color("087970ef" if key=="GÁS" else "102537dc")
-		style.set_corner_radius_all(22)
-		label.add_theme_stylebox_override("normal",style)
-		controls[key]=label
+	camera.current = true
+	camera.fov = 69
+	camera.near = .08
+	add_cabin()
+	add_sky_details()
+	build_hud()
+	touch_mode = OS.has_feature("android") or OS.has_feature("web_android")
+	for button in buttons.values(): button.visible = touch_mode
 	get_viewport().size_changed.connect(layout)
 	layout()
 	reset()
 
-func layout():
-	var size=get_viewport().get_visible_rect().size
-	status.position=Vector2(0,30)
-	status.size=Vector2(size.x,80)
-	var xs=[35,186,size.x-321,size.x-170,size.x-175]
-	var i=0
-	for key in controls:
-		controls[key].position=Vector2(xs[i],24 if i==4 else size.y-148)
-		controls[key].size=Vector2(135,62 if i==4 else 116)
-		i+=1
+func make_box(parent: Node, position: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	item.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = .78
+	item.material_override = material
+	parent.add_child(item)
+	item.position = position
+	return item
 
-func reset():
-	truck.transform=partida
-	delivered=false
-	speed=0
-	steer=0
+func add_cabin() -> void:
+	make_box(truck, Vector3(0, 2.1, -1.84), Vector3(1.8, .12, .04), Color("27323a"))
+	make_box(truck, Vector3(0, 1.48, -1.82), Vector3(1.55, .1, .035), Color("162730"))
+	make_box(truck, Vector3(-.43, 1.75, -1.78), Vector3(.43, .43, .055), Color("151a1f"))
+	make_box(truck, Vector3(-.73, 1.8, -1.75), Vector3(.08, .58, .13), Color("192128"))
+	make_box(truck, Vector3(.72, 1.8, -1.75), Vector3(.08, .58, .13), Color("192128"))
+	make_box(truck, Vector3(.42, 2.04, -2.9), Vector3(.43, .48, .26), Color("153d50"))
+	make_box(truck, Vector3(.42, 1.77, -2.74), Vector3(.32, .29, .33), Color("111820"))
+	make_box(truck, Vector3(.2, 2.05, -3.04), Vector3(.12, .12, .38), Color("ad7657"))
+	make_box(truck, Vector3(.64, 2.05, -3.04), Vector3(.12, .12, .38), Color("ad7657"))
+	var steering_wheel := MeshInstance3D.new()
+	var wheel_mesh := TorusMesh.new()
+	wheel_mesh.inner_radius = .19
+	wheel_mesh.outer_radius = .23
+	steering_wheel.mesh = wheel_mesh
+	var wheel_mat := StandardMaterial3D.new()
+	wheel_mat.albedo_color = Color("141b20")
+	steering_wheel.material_override = wheel_mat
+	truck.add_child(steering_wheel)
+	steering_wheel.position = Vector3(.42, 1.94, -3.0)
+	var head := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = .14
+	sphere.height = .28
+	head.mesh = sphere
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color("ad7657")
+	head.material_override = skin
+	truck.add_child(head)
+	head.position = Vector3(.42, 2.38, -2.91)
+	for side in [-1, 1]:
+		var lamp := make_box(truck, Vector3(side*.78, 2.28, -4.13), Vector3(.56, .29, .035), Color("ffdda0"))
+		lamp.material_override.emission_enabled = true
+		lamp.material_override.emission = Color("ffca75") * .42
+		var headlight := OmniLight3D.new()
+		headlight.position = Vector3(side*.78, 2.25, -4.2)
+		headlight.light_color = Color("ffe0a1")
+		headlight.light_energy = 0
+		headlight.omni_range = 19
+		headlight.omni_attenuation = 1.8
+		truck.add_child(headlight)
+		headlight_nodes.append(headlight)
+		brake_lights.append(make_box(truck, Vector3(side*.92, 1.23, 4.21), Vector3(.34, .23, .05), Color("5e1512")))
+		var lamp_signal := make_box(truck, Vector3(side*1.12, 1.23, 4.24), Vector3(.12, .16, .05), Color("542b0b"))
+		signal_lamps.append(lamp_signal)
+		var front_signal := make_box(truck, Vector3(side*1.12, 2.27, -4.18), Vector3(.12, .16, .05), Color("542b0b"))
+		signal_lamps.append(front_signal)
+		make_box(truck, Vector3(side*1.43, 2.86, -2.95), Vector3(.32, .23, .16), Color("152b34"))
+	make_box(truck, Vector3(0, 1.31, -3.02), Vector3(.72, .045, .04), Color("343d44"))
+	make_box(truck, Vector3(.22, 1.35, -3.07), Vector3(.12, .26, .12), Color("0b1015"))
+	make_box(truck, Vector3(-.42, 1.85, -1.73), Vector3(.035, .38, .02), Color("b7c9d5"))
+	make_box(truck, Vector3(.43, 1.85, -1.73), Vector3(.035, .38, .02), Color("b7c9d5"))
+	cab_eye.position = Vector3(0, 2.48, -2.91)
+	truck.add_child(cab_eye)
+
+func add_sky_details() -> void:
+	# Nuvens low-poly compostas por poucas esferas, leves para o renderizador mobile.
+	var cloud_root := Node3D.new()
+	cloud_root.name = "Nuvens"
+	add_child(cloud_root)
+	for i in 9:
+		var cloud := Node3D.new()
+		cloud.position = Vector3(-105.0 + float(i % 3) * 105.0, 38.0 + float(i % 2) * 8.0, 65.0 - float(i / 3) * 140.0)
+		cloud.scale = Vector3(1.7, .48, 1.0)
+		cloud_root.add_child(cloud)
+		for j in 4:
+			var puff := MeshInstance3D.new()
+			var sphere := SphereMesh.new()
+			sphere.radius = 5.5 if j == 1 else 4.0
+			sphere.height = sphere.radius * 1.35
+			puff.mesh = sphere
+			var material := StandardMaterial3D.new()
+			material.albedo_color = Color("f3fbff")
+			material.roughness = 1
+			puff.material_override = material
+			cloud.add_child(puff)
+			puff.position = Vector3(float(j) * 5.2 - 7.5, .4 if j == 1 else 0.0, sin(float(j) * 1.4) * 2.1)
+
+func build_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(hud)
+	hud.draw.connect(draw_hud)
+	for key in ["ESQ", "DIR", "FREIO", "GÁS", "PISCA", "LUZ", "CÂMERA", "PAUSA", "REINICIAR"]:
+		var button := Button.new()
+		button.text = key
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_font_size_override("font_size", 15 if key.length() > 5 else 19)
+		button.add_theme_stylebox_override("normal", button_style(key, false))
+		button.add_theme_stylebox_override("pressed", button_style(key, true))
+		button.pressed.connect(action.bind(key))
+		button.button_down.connect(hold_start.bind(key))
+		button.button_up.connect(hold_end.bind(key))
+		hud.add_child(button)
+		buttons[key] = button
+
+func button_style(key: String, pressed: bool) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	var base := Color("16423f") if key == "GÁS" else Color("182536")
+	if key == "PAUSA": base = Color("314056")
+	style.bg_color = base.lightened(.18) if pressed else base
+	style.border_color = Color("66f0ca") if key == "GÁS" else Color("64788a")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(18)
+	return style
+
+func layout() -> void:
+	if not is_instance_valid(hud): return
+	var size := get_viewport().get_visible_rect().size
+	var scale := clampf(size.y / 720.0, .68, 1.35)
+	var w := 112.0 * scale
+	var h := 70.0 * scale
+	var gap := 10.0 * scale
+	var positions := [Vector2(22, size.y-2*h-gap-22), Vector2(22+w+gap, size.y-2*h-gap-22), Vector2(size.x-2*w-gap-22, size.y-h-gap-22), Vector2(size.x-w-22, size.y-h-gap-22), Vector2(size.x-2*w-gap-22, 24), Vector2(size.x-w-22, 24), Vector2(size.x-3*w-2*gap-22, 24), Vector2(size.x-w-22, 24+h+gap), Vector2(24, 24)]
+	for i in buttons.size():
+		buttons.values()[i].position = positions[i]
+		buttons.values()[i].size = Vector2(w, h)
+	hud.queue_redraw()
+
+func draw_hud() -> void:
+	var size := hud.size
+	var panel := Color("0b1420e8")
+	hud.draw_rect(Rect2(size.x*.5-194, 12, 388, 105), panel,true)
+	hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5-174, 42), "ESTRADA  /  FRETE DE CAFÉ", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("74edc5"))
+	hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5-174, 79), "%03d km/h" % roundi(speed*3.6), HORIZONTAL_ALIGNMENT_LEFT, -1, 29, Color.WHITE)
+	hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5+74, 76), "%dª  /  %04d rpm" % [gear, roundi(rpm)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("c5dbec"))
+	hud.draw_rect(Rect2(size.x*.5-174, 91, 348, 6), Color("334457"),true)
+	hud.draw_rect(Rect2(size.x*.5-174, 91, 348*clampf(rpm/3000.0,0,1), 6), Color("ffbd57") if rpm > 2300 else Color("58e5bd"),true)
+	var local := destino.to_local(truck.global_position)
+	var distance := truck.global_position.distance_to(destino.global_position)
+	var tip := "ARMAZÉM  /  %.1f km" % (distance/1000.0)
+	var stopping_distance := speed*speed/(2.0*(9.5+speed*.23))+1.5
+	if distance < maxf(42,stopping_distance+24): tip = "PÁTIO À FRENTE  /  ESTACIONE NA ÁREA VERDE"
+	if speed > 2 and distance < stopping_distance+2: tip = "FREIE PARA ESTACIONAR"
+	if delivered: tip = "CARGA ENTREGUE  /  VIAGEM CONCLUÍDA"
+	hud.draw_rect(Rect2(16, 16, 280, 78), panel,true)
+	hud.draw_string(ThemeDB.fallback_font, Vector2(30, 44), tip, HORIZONTAL_ALIGNMENT_LEFT, 250, 14, Color.WHITE)
+	hud.draw_string(ThemeDB.fallback_font, Vector2(30, 76), "CARGA %.1f t     COMB. %02d%%" % [cargo_tons, roundi(fuel)], HORIZONTAL_ALIGNMENT_LEFT, 250, 14, Color("b7d2e5"))
+	var map_rect := Rect2(size.x-170, 112, 150, 100)
+	hud.draw_rect(map_rect, panel,true)
+	hud.draw_rect(Rect2(map_rect.position+Vector2(10,46),Vector2(130,7)),Color("627284"),true)
+	var dot := map_rect.position + Vector2(75+clampf(local.x*2,-58,58),50+clampf(local.z*.3,-38,38))
+	hud.draw_circle(map_rect.position+Vector2(75,50),5,Color("ffd05b"))
+	hud.draw_colored_polygon(PackedVector2Array([dot+Vector2(0,-7),dot+Vector2(6,6),dot+Vector2(-6,6)]),Color("64f0c0"))
+	if paused:
+		hud.draw_rect(Rect2(Vector2.ZERO,size),Color("050a10b8"))
+		var panel_rect := Rect2(size*.5-Vector2(184,145),Vector2(368,290))
+		hud.draw_rect(panel_rect,Color("101c2a"),true)
+		hud.draw_string(ThemeDB.fallback_font,panel_rect.position+Vector2(28,46),"PAUSA",HORIZONTAL_ALIGNMENT_LEFT,-1,30,Color.WHITE)
+		hud.draw_string(ThemeDB.fallback_font,panel_rect.position+Vector2(28,92),"P / ESC  CONTINUAR",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("77ebc5"))
+		hud.draw_string(ThemeDB.fallback_font,panel_rect.position+Vector2(28,132),"C  CÂMERA  /  L  FARÓIS",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("b8c9dc"))
+		hud.draw_string(ThemeDB.fallback_font,panel_rect.position+Vector2(28,172),"R  REINICIAR A ENTREGA",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("b8c9dc"))
+
+func action(key: String) -> void:
+	match key:
+		"PAUSA": paused = not paused
+		"CÂMERA": cockpit_view = not cockpit_view
+		"LUZ": lights_on = not lights_on
+		"PISCA": blinkers = not blinkers
+		"REINICIAR": reset()
+	if key == "PAUSA": get_tree().paused = false
+	if key == "CÂMERA": buttons[key].text = "1ª PESSOA" if cockpit_view else "3ª PESSOA"
+	if key == "LUZ": buttons[key].text = "FAROL ON" if lights_on else "LUZ"
+	if key == "PISCA": buttons[key].text = "PISCA ON" if blinkers else "PISCA"
+
+func hold_start(key: String) -> void:
+	if key in ["ESQ","DIR","FREIO","GÁS"]: fingers[key] = true
+
+func hold_end(key: String) -> void:
+	fingers.erase(key)
+
+func held(action_name: String, key: Key) -> bool:
+	return fingers.has(action_name) or Input.is_physical_key_pressed(key)
+
+func on_road() -> bool:
+	for road in roads:
+		if not is_instance_valid(road) or not road.is_visible_in_tree(): continue
+		var p: Vector3 = road.to_local(truck.global_position)
+		if absf(p.x) <= 6.6 and absf(p.z) <= 20.01: return true
+	return false
+
+func reset() -> void:
+	truck.transform = start_transform
+	truck.position.y = 0
+	truck.rotation.x = 0
+	truck.rotation.z = 0
+	delivered = false
+	paused = false
+	speed = 0
+	steer = 0
+	rpm = 700
+	gear = 1
+	fuel = 100
+	cargo_tons = 12
+	body_pitch = 0
+	body_roll = 0
+	suspension = Vector2.ZERO
+	suspension_velocity = Vector2.ZERO
+	look = Vector2.ZERO
+	look_id = -2
 	fingers.clear()
 	follow(1)
 
-func _input(event):
-	if event.is_action_pressed("ui_cancel"): reset()
-	if event is InputEventScreenTouch or event is InputEventMouseButton:
-		if event is InputEventMouseButton and event.device==InputEvent.DEVICE_ID_EMULATION: return
-		var id=-1 if event is InputEventMouseButton else event.index
-		fingers.erase(id)
-		if event.pressed:
-			for key in controls:
-				if controls[key].get_rect().has_point(event.position):
-					if key=="REINICIAR": reset()
-					else: fingers[id]=key
-					return
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode in [KEY_ESCAPE,KEY_P]: paused = not paused
+		if event.keycode == KEY_R: reset()
+		if event.keycode == KEY_C: cockpit_view = not cockpit_view
+		if event.keycode == KEY_L: lights_on = not lights_on
+	if event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventScreenDrag or event is InputEventMouseMotion:
+		if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION: return
+		var id: int = -1 if event is InputEventMouseButton or event is InputEventMouseMotion else event.index
+		if id == look_id:
+			if event is InputEventScreenDrag or event is InputEventMouseMotion:
+				look += event.relative * Vector2(.008,.005)
+				look.y = clampf(look.y,-.38,.42)
+			elif not event.pressed: look_id = -2
+			return
+		if event is InputEventScreenTouch or event is InputEventMouseButton:
+			if not event.pressed:
+				return
+			for key in buttons:
+				if buttons[key].get_global_rect().has_point(event.position): return
+			if not paused:
+				look_id = id
+				look_origin = event.position
+				look_start = look
 
-func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT: fingers.clear()
+func follow(dt: float) -> void:
+	var target := truck.global_position + Vector3.UP*2.1 + Vector3.UP*suspension.y
+	if cockpit_view:
+		camera.global_position = cab_eye.global_position
+		camera.global_basis = truck.global_basis * Basis(Vector3.UP,look.x) * Basis(Vector3.RIGHT,look.y)
+		camera.fov = 73 + minf(speed*.7,9)
+	else:
+		var offset := truck.global_basis * Vector3(sin(look.x)*4.2,4.1+look.y*3.0,15*cos(look.x))
+		camera.global_position = camera.global_position.lerp(target+offset,1-exp(-dt*6.5))
+		camera.look_at(target+Vector3.UP*.48,Vector3.UP)
+		camera.fov = lerpf(camera.fov,69+minf(speed*.38,12),1-exp(-dt*2.2))
 
-func held(action,key):
-	return action in fingers.values() or Input.is_physical_key_pressed(key)
-
-func follow(dt):
-	var target=truck.position+Vector3.UP*2
-	camera.position=camera.position.lerp(target+truck.basis.z*14+Vector3.UP*5,1-exp(-dt*9))
-	camera.look_at(target-truck.basis.z*5)
-
-func _physics_process(dt):
-	if Input.is_physical_key_pressed(KEY_R): reset()
-	if not delivered:
-		var gas=held("GÁS",KEY_W)
-		var brake=held("FREIO",KEY_S)
-		var axis=float(held("ESQ",KEY_A))-float(held("DIR",KEY_D))
-		steer=move_toward(steer,axis,dt*3)
-		var limit=22.0 if gas else 0.0
-		if not on_road(): limit=minf(limit,6)
-		speed=move_toward(speed,0.0 if brake else limit,dt*(7 if brake else (3 if gas else 1.4)))
-		truck.rotate_y(steer*minf(speed*.075,.57)*dt)
-		truck.position-=truck.basis.z*speed*dt
-		for hub in wheels:
-			hub.rotate_x(-speed*dt/.53)
-		var offset=destino.to_local(truck.global_position)
-		delivered=absf(offset.z)<5 and absf(offset.x)<2 and speed<.1
-		if delivered: speed=0
-	var distance=roundi(truck.global_position.distance_to(destino.global_position))
-	var hint="Pare na área verde" if distance<30 else "Frete de café"
-	if speed>1 and distance<=speed*speed/14+4: hint="FREIE AGORA"
-	status.text="ESTRADA LIFE    /    %03d km/h    •    %s    /    %d m"%[roundi(speed*3.6),hint,distance]
-	if delivered: status.text="Café entregue!    •    Reiniciar para repetir"
-	for key in controls: controls[key].modulate=Color("89ffbc") if key in fingers.values() else Color.WHITE
+func _process(dt: float) -> void:
+	signal_time += dt
+	if not paused:
+		clock = fposmod(clock+dt/900.0,1.0)
+		var daylight := clampf(sin((clock-.23)*TAU)*.5+.5,0,1)
+		sun.rotation_degrees.x = lerpf(-8,-78,daylight)
+		sun.light_energy = .12+daylight*.88
+		var world: WorldEnvironment = $Ceu
+		world.environment.background_color = Color("14223a").lerp(Color("8acded"),daylight)
+		world.environment.ambient_light_energy = .18+daylight*.55
+		world.environment.fog_enabled = true
+		world.environment.fog_light_color = Color("8199ba").lerp(Color("b5d9e9"),daylight)
+		world.environment.fog_density = .001
+		for lamp in headlight_nodes: lamp.light_energy = 2.0 if lights_on or daylight < .2 else 0.0
+		var flash := blinkers and fposmod(signal_time, .85) < .42
+		for lamp in signal_lamps:
+			lamp.material_override.emission_enabled = flash
+			lamp.material_override.emission = Color("ff9d28") if flash else Color("301704")
+		$Nuvens.position.x = sin(signal_time * .035) * 8.0
+	get_tree().paused = false
+	if not paused and not delivered:
+		var gas := held("GÁS",KEY_W) and fuel > 0
+		var brake := held("FREIO",KEY_S)
+		var axis := float(held("DIR",KEY_D))-float(held("ESQ",KEY_A))
+		var onroute := on_road()
+		var ratio := clampf(speed/28.0,0,1)
+		var grip := 1.0 if onroute else .52
+		steer = move_toward(steer,axis,dt*1.8)
+		var target_speed := 28.0 if gas else 0.0
+		if brake: speed = move_toward(speed,0,dt*(9.5+speed*.23))
+		elif target_speed > speed: speed = minf(speed+dt*(2.1-1.0*ratio)*grip,target_speed)
+		else: speed = move_toward(speed,target_speed,dt*(.18+.055*speed))
+		var yaw_rate := steer*lerpf(.64,.19,ratio)*minf(speed/4,1)*grip
+		truck.rotate_y(yaw_rate*dt)
+		var wave := sin(truck.position.z*.055)*.035+sin(truck.position.z*.019+1.4)*.023
+		var target_susp := Vector2(wave-.018*ratio+float(brake)*.04,wave+.014*ratio)
+		suspension_velocity += (target_susp-suspension)*dt*31-suspension_velocity*dt*8
+		suspension += suspension_velocity*dt
+		body_pitch = lerpf(body_pitch,-steer*minf(speed/26,1)*.032+float(brake)*.022,1-exp(-dt*3))
+		body_roll = lerpf(body_roll,-yaw_rate*speed*.006,1-exp(-dt*3))
+		truck.position.y = suspension.y
+		truck.rotation.x = body_pitch
+		truck.rotation.z = body_roll
+		truck.position -= truck.basis.z*speed*dt
+		wheel_spin -= speed*dt/.53
+		for i in wheels.size():
+			wheels[i].rotation.x = wheel_spin
+			if i == 0 or i == 3: wheels[i].rotation.y = steer*.22
+		rpm = lerpf(rpm,700+speed*68+float(gas)*520,1-exp(-dt*2.2))
+		gear = clampi(floori(speed/5)+1,1,6)
+		fuel = maxf(0,fuel-float(gas)*dt*.0018)
+		for lamp in brake_lights:
+			lamp.material_override.emission_enabled = brake
+			lamp.material_override.emission = Color("ff2920")*.8 if brake else Color("300a08")
+		var offset := destino.to_local(truck.global_position)
+		if absf(offset.z)<5 and absf(offset.x)<2 and speed<.1: delivered = true
 	follow(dt)
+	hud.queue_redraw()
