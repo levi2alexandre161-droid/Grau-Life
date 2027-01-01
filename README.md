@@ -20,6 +20,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 - Casas coloridas, postes e um ponto de apoio foram adicionados como cenas fixas editáveis no mapa 3D.
 - Interface adaptada à janela, controles de toque ocultos no PC, mapa simples e entrega com reinício.
 - `SaveManager` e `GameManager` já estão registrados como autoloads. A cena `pecas/entrega.tscn` inclui `ZonaEntrega` (Area3D) e seu `CollisionShape3D`; para alterar recompensa ou volume, edite essa cena. O caminhão é Node3D e a zona verifica sua posição usando o volume da caixa, sem depender de sinais de colisão.
+- O minimapa é desenhado em 2D, sem câmera extra. Em `Rodovia > MapaHUD > Minimapa`, ajuste no Inspector os limites X/Z do mundo e a escala dos ícones; posições fora dos limites ficam na borda. A faixa representa a estrada reta atual e não gera o traçado automaticamente. O mapa é ocultado durante a pausa.
 - Renderizador Compatibility para manter a beta leve e facilitar testes Web.
 
 ## Como testar

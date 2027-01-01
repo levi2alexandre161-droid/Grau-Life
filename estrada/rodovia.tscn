@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://estrada/rodovia.gd" id="game"]
+[ext_resource type="Script" path="res://scripts/ui/minimap_controller.gd" id="minimap"]
 [ext_resource type="PackedScene" path="res://pecas/arvore.tscn" id="arvore"]
 [ext_resource type="PackedScene" path="res://pecas/caminhao.tscn" id="caminhao"]
 [ext_resource type="PackedScene" path="res://pecas/entrega.tscn" id="entrega"]
@@ -20,6 +21,23 @@ ambient_light_energy = 0.56
 
 [node name="Rodovia" type="Node3D"]
 script = ExtResource("game")
+
+[node name="MapaHUD" type="CanvasLayer" parent="."]
+
+[node name="Minimapa" type="Control" parent="MapaHUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -170.0
+offset_top = 195.0
+offset_right = -20.0
+offset_bottom = 385.0
+grow_horizontal = 0
+mouse_filter = 2
+script = ExtResource("minimap")
+caminho_caminhao = NodePath("../../Caminhao")
+caminho_entrega = NodePath("../../Entrega")
+caminho_jogo = NodePath("../..")
 
 [node name="Ceu" type="WorldEnvironment" parent="."]
 environment = SubResource("Dia")

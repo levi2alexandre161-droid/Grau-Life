@@ -220,7 +220,6 @@ func draw_hud() -> void:
 	hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5+74, 76), "%s  /  %04d rpm" % ["RÉ" if speed < -0.05 else "%dª" % gear, roundi(rpm)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("c5dbec"))
 	hud.draw_rect(Rect2(size.x*.5-174, 91, 348, 6), Color("334457"),true)
 	hud.draw_rect(Rect2(size.x*.5-174, 91, 348*clampf(rpm/3000.0,0,1), 6), Color("ffbd57") if rpm > 2300 else Color("58e5bd"),true)
-	var local := destino.to_local(truck.global_position)
 	var distance := truck.global_position.distance_to(destino.global_position)
 	var tip := "ARMAZÉM  /  %.1f km" % (distance/1000.0)
 	var stopping_distance := speed*speed/(2.0*maxf(forca_freio,0.1))+1.5
@@ -230,12 +229,6 @@ func draw_hud() -> void:
 	hud.draw_rect(Rect2(16, 16, 280, 78), panel,true)
 	hud.draw_string(ThemeDB.fallback_font, Vector2(30, 44), tip, HORIZONTAL_ALIGNMENT_LEFT, 250, 14, Color.WHITE)
 	hud.draw_string(ThemeDB.fallback_font, Vector2(30, 76), "R$ %d  |  ENTREGAS %d" % [GameManager.dinheiro, GameManager.entregas], HORIZONTAL_ALIGNMENT_LEFT, 250, 14, Color("b7d2e5"))
-	var map_rect := Rect2(size.x-170, 112, 150, 100)
-	hud.draw_rect(map_rect, panel,true)
-	hud.draw_rect(Rect2(map_rect.position+Vector2(10,46),Vector2(130,7)),Color("627284"),true)
-	var dot := map_rect.position + Vector2(75+clampf(local.x*2,-58,58),50+clampf(local.z*.3,-38,38))
-	hud.draw_circle(map_rect.position+Vector2(75,50),5,Color("ffd05b"))
-	hud.draw_colored_polygon(PackedVector2Array([dot+Vector2(0,-7),dot+Vector2(6,6),dot+Vector2(-6,6)]),Color("64f0c0"))
 	if notification_time > 0:
 		hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5-180, 150), notification_text, HORIZONTAL_ALIGNMENT_CENTER, 360, 18, Color("ffd76a"))
 	if paused:
