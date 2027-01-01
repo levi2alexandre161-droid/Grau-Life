@@ -18,7 +18,7 @@ func run():
 		scene.get_node("Estradas").position=Vector3.ZERO
 		scene.fingers["GÁS"]=true
 		for i in 3000:
-			var stopping_distance=scene.speed*scene.speed/(2.0*(9.5+scene.speed*.23))+1.5
+			var stopping_distance=scene.speed*scene.speed/(2.0*scene.forca_freio)+1.5
 			if scene.truck.global_position.distance_to(scene.destino.global_position)<=stopping_distance:
 				scene.fingers.erase("GÁS")
 				scene.fingers["FREIO"]=true

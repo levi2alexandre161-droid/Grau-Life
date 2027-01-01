@@ -4,7 +4,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 
 ## Dirigir
 
-- **W** acelera; **S** freia; **A/D** viram.
+- **W** acelera; **S** freia e, mantendo pressionado depois de parar, engata a ré; **A/D** viram.
 - **C** alterna entre câmera externa e cabine. Arraste o mouse para olhar ao redor.
 - **L** liga os faróis; **P** ou **Esc** pausa; **R** reinicia a entrega.
 - **PISCA** alterna as setas. No Android, use os botões na tela; aceleração, direção e freio aceitam toque simultâneo. Arraste uma área livre para girar a câmera.
@@ -44,4 +44,4 @@ Abra `estrada/rodovia.tscn` na vista 3D. As cenas reutilizáveis ficam em `pecas
 
 ## Limitações atuais
 
-Esta é uma beta visual e de condução simplificada: movimento, suspensão e inclinação são controlados por GDScript, sem corpos rígidos, suspensão por rodas ou colisões físicas com o cenário. O motorista é uma representação geométrica sem esqueleto ou animações; não há caminhada, tráfego, marcha a ré, rampas dirigíveis, economia de combustível persistente nem áudio. O viaduto e as nuvens são elementos visuais. A pista e o destino podem ser editados no Godot para orientar a próxima etapa de física e mapa.
+Esta é uma beta visual e de condução simplificada: movimento, suspensão e inclinação são controlados por GDScript, sem corpos rígidos, suspensão por rodas ou colisões físicas com o cenário. O motorista é uma representação geométrica sem esqueleto ou animações; não há caminhada, tráfego, rampas dirigíveis, economia de combustível persistente nem áudio. O viaduto e as nuvens são elementos visuais. A pista e o destino podem ser editados no Godot para orientar a próxima etapa de física e mapa.
