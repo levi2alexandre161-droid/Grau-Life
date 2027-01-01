@@ -15,6 +15,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 - Caminhão low-poly de seis rodas com cabine, motorista simplificado, painel de velocidade/RPM/marcha, câmera de cabine e terceira pessoa.
 - Aceleração, frenagem, direção, inclinação do chassi, balanço de suspensão visual, rotação das rodas, freio, faróis e setas.
 - Ciclo de luz diurna, neblina leve, nuvens low-poly, vegetação, morros, estrada prolongada e um viaduto visual.
+- Casas coloridas, postes e um ponto de apoio foram adicionados como cenas fixas editáveis no mapa 3D.
 - Interface adaptada à janela, controles de toque ocultos no PC, mapa simples e entrega com reinício.
 - Renderizador Compatibility para manter a beta leve e facilitar testes Web.
 

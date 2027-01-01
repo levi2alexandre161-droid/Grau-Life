@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://pecas/reta.tscn" id="reta"]
 [ext_resource type="PackedScene" path="res://pecas/terreno.tscn" id="terreno"]
 [ext_resource type="PackedScene" path="res://pecas/viaduto.tscn" id="viaduto"]
+[ext_resource type="PackedScene" path="res://pecas/bairro.tscn" id="bairro"]
 
 [sub_resource type="Environment" id="Dia"]
 background_mode = 1
@@ -308,4 +309,6 @@ position = Vector3(0, 0, -90)
 
 [node name="Viaduto" parent="." instance=ExtResource("viaduto")]
 position = Vector3(0, 0, -120)
-metadata/_edit_lock_ = true
+
+[node name="BairroVisivel" parent="." instance=ExtResource("bairro")]
+position = Vector3(0, 0, 0)
