@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://estrada/rodovia.gd" id="game"]
+[ext_resource type="Script" path="res://scripts/day_night_atmosphere.gd" id="atmosfera"]
 [ext_resource type="Script" path="res://scripts/road_layout_helper.gd" id="layout"]
 [ext_resource type="PackedScene" path="res://pecas/trecho_modular.tscn" id="modular"]
 [ext_resource type="PackedScene" path="res://pecas/placa.tscn" id="placa"]
@@ -91,6 +92,11 @@ script = ExtResource("minimap")
 caminho_caminhao = NodePath("../../Caminhao")
 caminho_entrega = NodePath("../../Entrega")
 caminho_jogo = NodePath("../..")
+
+[node name="Atmosfera" type="Node3D" parent="."]
+script = ExtResource("atmosfera")
+caminho_ambiente = NodePath("../Ceu")
+caminho_sol = NodePath("../Sol")
 
 [node name="Ceu" type="WorldEnvironment" parent="."]
 environment = SubResource("Dia")

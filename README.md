@@ -7,6 +7,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 - **W** acelera; **S** freia e, mantendo pressionado depois de parar, engata a ré; **A/D** viram.
 - **C** alterna entre câmera externa e cabine. Arraste o mouse para olhar ao redor.
 - **L** liga os faróis; **P** ou **Esc** pausa; **R** reinicia a entrega.
+- **H** no PC ou o botão **CÉU** no celular alterna o ciclo automático e as condições fixas de dia, fim de tarde e noite. À noite os faróis também acendem automaticamente.
 - **T** ou **SOCORRO** recupera o caminhão no último checkpoint seguro, sem reiniciar a entrega; **R** ou **REINICIAR** começa a viagem novamente.
 - **PISCA** alterna as setas. No Android, use os botões na tela; aceleração, direção e freio aceitam toque simultâneo. Arraste uma área livre para girar a câmera.
 - Leve o café até a área verde do armazém e pare o caminhão nela. A sinalização de freio mostra quando começar a reduzir.
@@ -18,6 +19,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 - Caminhão low-poly de seis rodas com cabine, motorista simplificado, painel de velocidade/RPM/marcha, câmera de cabine e terceira pessoa.
 - Aceleração, frenagem, direção, inclinação do chassi, balanço de suspensão visual, rotação das rodas, freio, faróis e setas.
 - Ciclo de luz diurna, neblina leve, nuvens low-poly, vegetação, morros, estrada prolongada e um viaduto visual.
+- Em `Rodovia/Atmosfera`, ajuste no Inspector as cores dos três céus, densidade da névoa, intensidade da luz, distância das sombras e condição inicial. A névoa usa o recurso comum do WorldEnvironment e não usa volumetria.
 - Casas coloridas, postes e um ponto de apoio foram adicionados como cenas fixas editáveis no mapa 3D.
 - Interface adaptada à janela, controles de toque ocultos no PC, mapa simples e entrega com reinício.
 - `SaveManager` e `GameManager` já estão registrados como autoloads. A cena `pecas/entrega.tscn` inclui `ZonaEntrega` (Area3D) e seu `CollisionShape3D`; para alterar recompensa ou volume, edite essa cena. O caminhão é Node3D e a zona verifica sua posição usando o volume da caixa, sem depender de sinais de colisão.
@@ -34,6 +36,7 @@ O teste automatizado cobre partida, alinhamento das ruas, conclusão de entrega 
 ```sh
 godot --headless --fixed-fps 60 --script tests/mapa.gd
 godot --headless --script tests/estrada_modular.gd
+godot --headless --script tests/atmosfera.gd
 ```
 
 Para exportar Web, instale primeiro os modelos de exportação da mesma versão do Godot. Depois:

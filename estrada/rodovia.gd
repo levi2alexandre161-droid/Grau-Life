@@ -11,7 +11,7 @@ const RoadHelper = preload("res://scripts/road_segment_helper.gd")
 @onready var truck: Node3D = $Caminhao
 @onready var destino: Node3D = $Entrega
 @onready var zona_entrega: Area3D = destino.get_node_or_null("ZonaEntrega") as Area3D
-@onready var sun: DirectionalLight3D = $Sol
+@onready var atmosfera: Node3D = $Atmosfera
 @onready var rotas: Node3D = $Rotas
 @onready var audio_caminhao: Node3D = truck.get_node_or_null("AudioCaminhao")
 @onready var start_transform: Transform3D = truck.transform
@@ -47,7 +47,6 @@ var look_origin := Vector2.ZERO
 var look_start := Vector2.ZERO
 var lights_on := false
 var blinkers := false
-var clock := .36
 var touch_mode := false
 var signal_time := 0.0
 var notification_text := ""
@@ -180,7 +179,7 @@ func build_hud() -> void:
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(hud)
 	hud.draw.connect(draw_hud)
-	for key in ["ESQ", "DIR", "FREIO", "GÁS", "PISCA", "LUZ", "CÂMERA", "PAUSA", "REINICIAR", "SOCORRO"]:
+	for key in ["ESQ", "DIR", "FREIO", "GÁS", "PISCA", "LUZ", "CÂMERA", "PAUSA", "REINICIAR", "SOCORRO", "CÉU"]:
 		var button := Button.new()
 		button.text = key
 		button.focus_mode = Control.FOCUS_NONE
@@ -210,7 +209,7 @@ func layout() -> void:
 	var w := 112.0 * scale
 	var h := 70.0 * scale
 	var gap := 10.0 * scale
-	var positions := [Vector2(22, size.y-2*h-gap-22), Vector2(22+w+gap, size.y-2*h-gap-22), Vector2(size.x-2*w-gap-22, size.y-h-gap-22), Vector2(size.x-w-22, size.y-h-gap-22), Vector2(size.x-2*w-gap-22, 24), Vector2(size.x-w-22, 24), Vector2(size.x-3*w-2*gap-22, 24), Vector2(size.x-w-22, 24+h+gap), Vector2(24, 24), Vector2(24, 104)]
+	var positions := [Vector2(22, size.y-2*h-gap-22), Vector2(22+w+gap, size.y-2*h-gap-22), Vector2(size.x-2*w-gap-22, size.y-h-gap-22), Vector2(size.x-w-22, size.y-h-gap-22), Vector2(size.x-2*w-gap-22, 24), Vector2(size.x-w-22, 24), Vector2(size.x-3*w-2*gap-22, 24), Vector2(size.x-w-22, 24+h+gap), Vector2(24, 24), Vector2(24, 104), Vector2(24, 184)]
 	for i in buttons.size():
 		buttons.values()[i].position = positions[i]
 		buttons.values()[i].size = Vector2(w, h)
@@ -257,6 +256,11 @@ func action(key: String) -> void:
 		"PISCA": blinkers = not blinkers
 		"REINICIAR": reset()
 		"SOCORRO": recuperar()
+		"CÉU":
+			if is_instance_valid(atmosfera):
+				var nome: String = atmosfera.alternar_modo()
+				buttons["CÉU"].text = "CÉU " + nome
+				show_notification("ATMOSFERA: " + nome)
 	if key == "LUZ": buttons[key].text = "FAROL ON" if lights_on else "LUZ"
 	if key == "PISCA": buttons[key].text = "PISCA ON" if blinkers else "PISCA"
 
@@ -340,6 +344,7 @@ func _input(event: InputEvent) -> void:
 		if event.keycode == KEY_T: recuperar()
 		if event.keycode == KEY_C: toggle_camera()
 		if event.keycode == KEY_L: lights_on = not lights_on
+		if event.keycode == KEY_H: action("CÉU")
 	if event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventScreenDrag or event is InputEventMouseMotion:
 		if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION: return
 		var id: int = -1 if event is InputEventMouseButton or event is InputEventMouseMotion else event.index
@@ -377,17 +382,7 @@ func _process(dt: float) -> void:
 	signal_time += dt
 	if not paused:
 		notification_time = maxf(0.0, notification_time - dt)
-		clock = fposmod(clock+dt/900.0,1.0)
-		var daylight := clampf(sin((clock-.23)*TAU)*.5+.5,0,1)
-		sun.rotation_degrees.x = lerpf(-8,-78,daylight)
-		sun.light_energy = .12+daylight*.88
-		var world: WorldEnvironment = $Ceu
-		world.environment.background_color = Color("14223a").lerp(Color("8acded"),daylight)
-		world.environment.ambient_light_energy = .18+daylight*.55
-		world.environment.fog_enabled = true
-		world.environment.fog_light_color = Color("8199ba").lerp(Color("b5d9e9"),daylight)
-		world.environment.fog_density = .001
-		for lamp in headlight_nodes: lamp.light_energy = 2.0 if lights_on or daylight < .2 else 0.0
+		for lamp in headlight_nodes: lamp.light_energy = 2.0 if lights_on or (is_instance_valid(atmosfera) and atmosfera.luminosidade < .2) else 0.0
 		var flash := blinkers and fposmod(signal_time, .85) < .42
 		for lamp in signal_lamps:
 			lamp.material_override.emission_enabled = flash
