@@ -9,6 +9,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 - **L** liga os faróis; **P** ou **Esc** pausa; **R** reinicia a entrega.
 - **PISCA** alterna as setas. No Android, use os botões na tela; aceleração, direção e freio aceitam toque simultâneo. Arraste uma área livre para girar a câmera.
 - Leve o café até a área verde do armazém e pare o caminhão nela. A sinalização de freio mostra quando começar a reduzir.
+- Cada entrega concluída paga R$ 500 e salva o saldo e a quantidade de entregas em `user://save.json`. Use Reiniciar para começar outra viagem com o saldo preservado.
 - A entrega fica a 540 m da partida, dentro dos trechos novos da rodovia.
 
 ## O que esta beta já tem
@@ -18,6 +19,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 - Ciclo de luz diurna, neblina leve, nuvens low-poly, vegetação, morros, estrada prolongada e um viaduto visual.
 - Casas coloridas, postes e um ponto de apoio foram adicionados como cenas fixas editáveis no mapa 3D.
 - Interface adaptada à janela, controles de toque ocultos no PC, mapa simples e entrega com reinício.
+- `SaveManager` e `GameManager` já estão registrados como autoloads. A cena `pecas/entrega.tscn` inclui `ZonaEntrega` (Area3D) e seu `CollisionShape3D`; para alterar recompensa ou volume, edite essa cena. O caminhão é Node3D e a zona verifica sua posição usando o volume da caixa, sem depender de sinais de colisão.
 - Renderizador Compatibility para manter a beta leve e facilitar testes Web.
 
 ## Como testar

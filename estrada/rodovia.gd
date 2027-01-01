@@ -46,6 +46,8 @@ var blinkers := false
 var clock := .36
 var touch_mode := false
 var signal_time := 0.0
+var notification_text := ""
+var notification_time := 0.0
 
 func _ready() -> void:
 	roads = get_tree().get_nodes_in_group("asfalto")
@@ -63,6 +65,7 @@ func _ready() -> void:
 		if shell: shell.layers = 2
 	add_sky_details()
 	build_hud()
+	GameManager.notificacao.connect(show_notification)
 	touch_mode = OS.has_feature("android") or OS.has_feature("web_android")
 	for button in buttons.values(): button.visible = touch_mode
 	get_viewport().size_changed.connect(layout)
@@ -204,6 +207,10 @@ func layout() -> void:
 		buttons.values()[i].size = Vector2(w, h)
 	hud.queue_redraw()
 
+func show_notification(message: String) -> void:
+	notification_text = message
+	notification_time = 5.0
+
 func draw_hud() -> void:
 	var size := hud.size
 	var panel := Color("0b1420e8")
@@ -222,13 +229,15 @@ func draw_hud() -> void:
 	if delivered: tip = "CARGA ENTREGUE  /  VIAGEM CONCLUÍDA"
 	hud.draw_rect(Rect2(16, 16, 280, 78), panel,true)
 	hud.draw_string(ThemeDB.fallback_font, Vector2(30, 44), tip, HORIZONTAL_ALIGNMENT_LEFT, 250, 14, Color.WHITE)
-	hud.draw_string(ThemeDB.fallback_font, Vector2(30, 76), "CARGA %.1f t     COMB. %02d%%" % [cargo_tons, roundi(fuel)], HORIZONTAL_ALIGNMENT_LEFT, 250, 14, Color("b7d2e5"))
+	hud.draw_string(ThemeDB.fallback_font, Vector2(30, 76), "R$ %d  |  ENTREGAS %d" % [GameManager.dinheiro, GameManager.entregas], HORIZONTAL_ALIGNMENT_LEFT, 250, 14, Color("b7d2e5"))
 	var map_rect := Rect2(size.x-170, 112, 150, 100)
 	hud.draw_rect(map_rect, panel,true)
 	hud.draw_rect(Rect2(map_rect.position+Vector2(10,46),Vector2(130,7)),Color("627284"),true)
 	var dot := map_rect.position + Vector2(75+clampf(local.x*2,-58,58),50+clampf(local.z*.3,-38,38))
 	hud.draw_circle(map_rect.position+Vector2(75,50),5,Color("ffd05b"))
 	hud.draw_colored_polygon(PackedVector2Array([dot+Vector2(0,-7),dot+Vector2(6,6),dot+Vector2(-6,6)]),Color("64f0c0"))
+	if notification_time > 0:
+		hud.draw_string(ThemeDB.fallback_font, Vector2(size.x*.5-180, 150), notification_text, HORIZONTAL_ALIGNMENT_CENTER, 360, 18, Color("ffd76a"))
 	if paused:
 		hud.draw_rect(Rect2(Vector2.ZERO,size),Color("050a10b8"))
 		var panel_rect := Rect2(size*.5-Vector2(184,145),Vector2(368,290))
@@ -279,6 +288,8 @@ func reset() -> void:
 	truck.rotation.x = 0
 	truck.rotation.z = 0
 	delivered = false
+	GameManager.reiniciar_entrega()
+	notification_time = 0
 	paused = false
 	speed = 0
 	reverse_wait = 0
@@ -338,6 +349,7 @@ func follow(dt: float, snap := false) -> void:
 func _process(dt: float) -> void:
 	signal_time += dt
 	if not paused:
+		notification_time = maxf(0.0, notification_time - dt)
 		clock = fposmod(clock+dt/900.0,1.0)
 		var daylight := clampf(sin((clock-.23)*TAU)*.5+.5,0,1)
 		sun.rotation_degrees.x = lerpf(-8,-78,daylight)
@@ -409,7 +421,6 @@ func _process(dt: float) -> void:
 		for lamp in brake_lights:
 			lamp.material_override.emission_enabled = braking
 			lamp.material_override.emission = Color("ff2920")*.8 if braking else Color("300a08")
-		var offset := destino.to_local(truck.global_position)
-		if absf(offset.z)<5 and absf(offset.x)<2 and absf(speed)<.1: delivered = true
+		if destino.get_node("ZonaEntrega").verificar_caminhao(truck, speed): delivered = true
 	follow(dt)
 	hud.queue_redraw()

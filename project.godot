@@ -14,6 +14,11 @@ config/name="Estrada Life"
 run/main_scene="res://estrada/rodovia.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
+[autoload]
+
+SaveManager="*res://scripts/gameplay/SaveManager.gd"
+GameManager="*res://scripts/gameplay/GameManager.gd"
+
 [display]
 
 window/size/viewport_width=1280
