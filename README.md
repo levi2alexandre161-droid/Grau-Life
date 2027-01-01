@@ -7,6 +7,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 - **W** acelera; **S** freia e, mantendo pressionado depois de parar, engata a ré; **A/D** viram.
 - **C** alterna entre câmera externa e cabine. Arraste o mouse para olhar ao redor.
 - **L** liga os faróis; **P** ou **Esc** pausa; **R** reinicia a entrega.
+- **T** ou **SOCORRO** recupera o caminhão no último checkpoint seguro, sem reiniciar a entrega; **R** ou **REINICIAR** começa a viagem novamente.
 - **PISCA** alterna as setas. No Android, use os botões na tela; aceleração, direção e freio aceitam toque simultâneo. Arraste uma área livre para girar a câmera.
 - Leve o café até a área verde do armazém e pare o caminhão nela. A sinalização de freio mostra quando começar a reduzir.
 - Cada entrega concluída paga R$ 500 e salva o saldo e a quantidade de entregas em `user://save.json`. Use Reiniciar para começar outra viagem com o saldo preservado.
@@ -22,6 +23,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 - `SaveManager` e `GameManager` já estão registrados como autoloads. A cena `pecas/entrega.tscn` inclui `ZonaEntrega` (Area3D) e seu `CollisionShape3D`; para alterar recompensa ou volume, edite essa cena. O caminhão é Node3D e a zona verifica sua posição usando o volume da caixa, sem depender de sinais de colisão.
 - O minimapa é desenhado em 2D, sem câmera extra. Em `Rodovia > MapaHUD > Minimapa`, ajuste no Inspector os limites X/Z do mundo e a escala dos ícones; posições fora dos limites ficam na borda. A faixa representa a estrada reta atual e não gera o traçado automaticamente. O mapa é ocultado durante a pausa.
 - A HUD e seus botões são criados ao iniciar a cena; `scripts/hud_controller.gd` recebe sinais do `GameManager` e apresenta um resumo de viagem. A carga começa com integridade de 100%; ainda não há danos ou falha automática. Uma HUD personalizada pode usar o script em um Control e definir no Inspector os caminhos opcionais de Labels, botões e `jogo_path` (o nó `Rodovia`). Os botões da HUD original já são conectados automaticamente.
+- As rotas e marcadores estão em `Rodovia/Rotas`. Em cada rota, aponte `coleta`, `entrega` e a lista ordenada `checkpoints` para seus Marker3D; configure também `nome_rota` e `recompensa_base`. No nó `Rotas`, configure a lista `rotas` e `rota_inicial` (índice começa em zero). A Rota 2 é um percurso experimental na mesma pista; serra e lama ainda não foram construídas. A recuperação verifica o asfalto e colisores físicos; objetos somente visuais não bloqueiam a posição.
 - Renderizador Compatibility para manter a beta leve e facilitar testes Web.
 
 ## Como testar

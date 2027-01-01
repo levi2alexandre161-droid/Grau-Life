@@ -10,6 +10,7 @@ extends Node3D
 @onready var truck: Node3D = $Caminhao
 @onready var destino: Node3D = $Entrega
 @onready var sun: DirectionalLight3D = $Sol
+@onready var rotas: Node3D = $Rotas
 @onready var start_transform: Transform3D = truck.transform
 
 var roads: Array = []
@@ -173,7 +174,7 @@ func build_hud() -> void:
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(hud)
 	hud.draw.connect(draw_hud)
-	for key in ["ESQ", "DIR", "FREIO", "GÁS", "PISCA", "LUZ", "CÂMERA", "PAUSA", "REINICIAR"]:
+	for key in ["ESQ", "DIR", "FREIO", "GÁS", "PISCA", "LUZ", "CÂMERA", "PAUSA", "REINICIAR", "SOCORRO"]:
 		var button := Button.new()
 		button.text = key
 		button.focus_mode = Control.FOCUS_NONE
@@ -203,7 +204,7 @@ func layout() -> void:
 	var w := 112.0 * scale
 	var h := 70.0 * scale
 	var gap := 10.0 * scale
-	var positions := [Vector2(22, size.y-2*h-gap-22), Vector2(22+w+gap, size.y-2*h-gap-22), Vector2(size.x-2*w-gap-22, size.y-h-gap-22), Vector2(size.x-w-22, size.y-h-gap-22), Vector2(size.x-2*w-gap-22, 24), Vector2(size.x-w-22, 24), Vector2(size.x-3*w-2*gap-22, 24), Vector2(size.x-w-22, 24+h+gap), Vector2(24, 24)]
+	var positions := [Vector2(22, size.y-2*h-gap-22), Vector2(22+w+gap, size.y-2*h-gap-22), Vector2(size.x-2*w-gap-22, size.y-h-gap-22), Vector2(size.x-w-22, size.y-h-gap-22), Vector2(size.x-2*w-gap-22, 24), Vector2(size.x-w-22, 24), Vector2(size.x-3*w-2*gap-22, 24), Vector2(size.x-w-22, 24+h+gap), Vector2(24, 24), Vector2(24, 104)]
 	for i in buttons.size():
 		buttons.values()[i].position = positions[i]
 		buttons.values()[i].size = Vector2(w, h)
@@ -249,6 +250,7 @@ func action(key: String) -> void:
 		"LUZ": lights_on = not lights_on
 		"PISCA": blinkers = not blinkers
 		"REINICIAR": reset()
+		"SOCORRO": recuperar()
 	if key == "PAUSA": get_tree().paused = false
 	if key == "LUZ": buttons[key].text = "FAROL ON" if lights_on else "LUZ"
 	if key == "PISCA": buttons[key].text = "PISCA ON" if blinkers else "PISCA"
@@ -288,6 +290,7 @@ func reset() -> void:
 	truck.rotation.z = 0
 	delivered = false
 	GameManager.reiniciar_entrega()
+	rotas.reiniciar_checkpoints()
 	notification_time = 0
 	set_pause(false)
 	speed = 0
@@ -308,10 +311,30 @@ func reset() -> void:
 	fingers.clear()
 	follow(1, true)
 
+func recuperar() -> void:
+	if paused: return
+	if rotas.recuperar_caminhao():
+		show_notification("CAMINHÃO RECUPERADO")
+	else:
+		show_notification("SEM PONTO SEGURO DISPONÍVEL")
+
+func recuperar_em(destino_transform: Transform3D) -> void:
+	truck.global_transform = destino_transform.orthonormalized()
+	speed = 0
+	reverse_wait = 0
+	steer = 0
+	body_pitch = 0
+	body_roll = 0
+	suspension = Vector2.ZERO
+	suspension_velocity = Vector2.ZERO
+	fingers.clear()
+	follow(1, true)
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_ESCAPE,KEY_P]: set_pause(not paused)
 		if event.keycode == KEY_R: reset()
+		if event.keycode == KEY_T: recuperar()
 		if event.keycode == KEY_C: toggle_camera()
 		if event.keycode == KEY_L: lights_on = not lights_on
 	if event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventScreenDrag or event is InputEventMouseMotion:
@@ -423,6 +446,7 @@ func _process(dt: float) -> void:
 		for lamp in brake_lights:
 			lamp.material_override.emission_enabled = braking
 			lamp.material_override.emission = Color("ff2920")*.8 if braking else Color("300a08")
+		rotas.atualizar_checkpoints()
 		if destino.get_node("ZonaEntrega").verificar_caminhao(truck, speed): delivered = true
 	follow(dt)
 	hud.queue_redraw()
