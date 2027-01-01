@@ -1,6 +1,10 @@
 [gd_scene format=3 uid="uid://c6gsv1l7bkh44"]
 
 [ext_resource type="Script" path="res://scripts/truck_audio.gd" id="truck_audio"]
+[ext_resource type="AudioStream" path="res://assets/audio/motor_loop.wav" id="som_motor"]
+[ext_resource type="AudioStream" path="res://assets/audio/freio_ar.wav" id="som_freio"]
+[ext_resource type="AudioStream" path="res://assets/audio/impacto.wav" id="som_impacto"]
+[ext_resource type="AudioStream" path="res://assets/audio/entrega_ok.wav" id="som_entrega"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_slp7w"]
 albedo_color = Color(0.12941177, 0.16862746, 0.20784314, 1)
@@ -273,9 +277,13 @@ impacto = NodePath("Impacto")
 entrega_ok = NodePath("EntregaOk")
 
 [node name="MotorLoop" type="AudioStreamPlayer3D" parent="AudioCaminhao"]
+stream = ExtResource("som_motor")
 
 [node name="FreioAr" type="AudioStreamPlayer3D" parent="AudioCaminhao"]
+stream = ExtResource("som_freio")
 
 [node name="Impacto" type="AudioStreamPlayer3D" parent="AudioCaminhao"]
+stream = ExtResource("som_impacto")
 
 [node name="EntregaOk" type="AudioStreamPlayer3D" parent="AudioCaminhao"]
+stream = ExtResource("som_entrega")

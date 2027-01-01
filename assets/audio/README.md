@@ -1,10 +1,10 @@
-# Áudio do caminhão
+# Sons provisórios do caminhão
 
-Adicione sons próprios ou licenciados e configure o campo Stream nos nós de áudio de `pecas/caminhao.tscn`:
+Os quatro arquivos WAV foram sintetizados para o Estrada Life e já estão ligados aos nós de `pecas/caminhao.tscn`:
 
-- `motor_loop.ogg`: motor contínuo com loop ativado na importação.
-- `freio_ar.ogg`: chiado curto de freio.
-- `impacto.ogg`: batida curta.
-- `entrega_ok.ogg`: confirmação curta.
+- `motor_loop.wav`: motor contínuo, com loop configurado na importação.
+- `freio_ar.wav`: som de freio.
+- `impacto.wav`: batida curta.
+- `entrega_ok.wav`: confirmação curta.
 
-Esses nomes são sugestões; WAV também é aceito. Os arquivos de som não acompanham o projeto. A simulação atual não tem colisões físicas, mas o controlador aceita `registrar_impacto(delta_velocidade)` para uma física futura.
+São efeitos provisórios sintetizados e podem ser trocados no Inspector por gravações próprias ou licenciadas. A simulação atual não possui colisões físicas com o cenário; a função `registrar_impacto(delta_velocidade)` está disponível para integrar quando essas colisões forem adicionadas.
