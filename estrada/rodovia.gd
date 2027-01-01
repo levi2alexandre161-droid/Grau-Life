@@ -11,6 +11,7 @@ extends Node3D
 @onready var destino: Node3D = $Entrega
 @onready var sun: DirectionalLight3D = $Sol
 @onready var rotas: Node3D = $Rotas
+@onready var audio_caminhao: Node3D = truck.get_node_or_null("AudioCaminhao")
 @onready var start_transform: Transform3D = truck.transform
 
 var roads: Array = []
@@ -309,6 +310,7 @@ func reset() -> void:
 	look = Vector2.ZERO
 	look_id = -2
 	fingers.clear()
+	if audio_caminhao: audio_caminhao.sincronizar_velocidade(speed)
 	follow(1, true)
 
 func recuperar() -> void:
@@ -328,6 +330,7 @@ func recuperar_em(destino_transform: Transform3D) -> void:
 	suspension = Vector2.ZERO
 	suspension_velocity = Vector2.ZERO
 	fingers.clear()
+	if audio_caminhao: audio_caminhao.sincronizar_velocidade(speed)
 	follow(1, true)
 
 func _input(event: InputEvent) -> void:
@@ -391,10 +394,14 @@ func _process(dt: float) -> void:
 			lamp.material_override.emission = Color("ff9d28") if flash else Color("301704")
 		$Nuvens.position.x = sin(signal_time * .035) * 8.0
 	get_tree().paused = false
+	var som_gas := false
+	var som_freio := false
 	if not paused and not delivered and GameManager.status_entrega == "em_andamento":
 		var gas := held("GÁS",KEY_W) and fuel > 0
 		var brake := held("FREIO",KEY_S)
 		var axis := float(held("DIR",KEY_D))-float(held("ESQ",KEY_A))
+		som_gas = gas
+		som_freio = brake
 		var onroute := on_road()
 		var ratio := clampf(absf(speed)/maxf(velocidade_maxima/3.6,0.1),0,1)
 		var grip := 1.0 if onroute else .52
@@ -448,5 +455,6 @@ func _process(dt: float) -> void:
 			lamp.material_override.emission = Color("ff2920")*.8 if braking else Color("300a08")
 		rotas.atualizar_checkpoints()
 		if destino.get_node("ZonaEntrega").verificar_caminhao(truck, speed): delivered = true
+	if audio_caminhao: audio_caminhao.atualizar(dt, speed, velocidade_maxima / 3.6, som_gas, som_freio)
 	follow(dt)
 	hud.queue_redraw()

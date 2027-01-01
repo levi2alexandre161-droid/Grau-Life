@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://c6gsv1l7bkh44"]
 
+[ext_resource type="Script" path="res://scripts/truck_audio.gd" id="truck_audio"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_slp7w"]
 albedo_color = Color(0.12941177, 0.16862746, 0.20784314, 1)
 
@@ -262,3 +264,18 @@ mesh = SubResource("CylinderMesh_sbpti")
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 material_override = SubResource("StandardMaterial3D_r1m4o")
 mesh = SubResource("CylinderMesh_7or7g")
+
+[node name="AudioCaminhao" type="Node3D" parent="." node_paths=PackedStringArray("motor_loop", "freio_ar", "impacto", "entrega_ok")]
+script = ExtResource("truck_audio")
+motor_loop = NodePath("MotorLoop")
+freio_ar = NodePath("FreioAr")
+impacto = NodePath("Impacto")
+entrega_ok = NodePath("EntregaOk")
+
+[node name="MotorLoop" type="AudioStreamPlayer3D" parent="AudioCaminhao"]
+
+[node name="FreioAr" type="AudioStreamPlayer3D" parent="AudioCaminhao"]
+
+[node name="Impacto" type="AudioStreamPlayer3D" parent="AudioCaminhao"]
+
+[node name="EntregaOk" type="AudioStreamPlayer3D" parent="AudioCaminhao"]
