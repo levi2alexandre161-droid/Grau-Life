@@ -18,6 +18,7 @@ const RoadHelper = preload("res://scripts/road_segment_helper.gd")
 @onready var audio_caminhao: Node3D = truck.get_node_or_null("AudioCaminhao")
 @onready var visual_cavalo: Node3D = truck.get_node_or_null("VisualCavalo")
 @onready var animacao_visual: Node = truck.get_node_or_null("AnimacaoVisual")
+@onready var interior_cabine: Node3D = truck.get_node_or_null("VisualCavalo/CabinInterior")
 @onready var start_transform: Transform3D = truck.transform
 
 var roads: Array = []
@@ -99,25 +100,11 @@ func make_box(parent: Node, position: Vector3, size: Vector3, color: Color) -> M
 	return item
 
 func add_cabin() -> void:
-	make_box(visual_cavalo, Vector3(0, 2.1, -1.84), Vector3(1.8, .12, .04), Color("27323a"))
-	make_box(visual_cavalo, Vector3(0, 1.48, -1.82), Vector3(1.55, .1, .035), Color("162730"))
-	make_box(visual_cavalo, Vector3(-.43, 1.75, -1.78), Vector3(.43, .43, .055), Color("151a1f"))
-	make_box(visual_cavalo, Vector3(-.73, 1.8, -1.75), Vector3(.08, .58, .13), Color("192128"))
-	make_box(visual_cavalo, Vector3(.72, 1.8, -1.75), Vector3(.08, .58, .13), Color("192128"))
-	make_box(visual_cavalo, Vector3(.42, 2.04, -2.9), Vector3(.43, .48, .26), Color("153d50"))
+	var torso := make_box(visual_cavalo, Vector3(.42, 2.04, -2.9), Vector3(.43, .48, .26), Color("153d50"))
+	torso.layers = 2
 	make_box(visual_cavalo, Vector3(.42, 1.77, -2.74), Vector3(.32, .29, .33), Color("111820"))
 	make_box(visual_cavalo, Vector3(.2, 2.05, -3.04), Vector3(.12, .12, .38), Color("ad7657"))
 	make_box(visual_cavalo, Vector3(.64, 2.05, -3.04), Vector3(.12, .12, .38), Color("ad7657"))
-	var steering_wheel := MeshInstance3D.new()
-	var wheel_mesh := TorusMesh.new()
-	wheel_mesh.inner_radius = .19
-	wheel_mesh.outer_radius = .23
-	steering_wheel.mesh = wheel_mesh
-	var wheel_mat := StandardMaterial3D.new()
-	wheel_mat.albedo_color = Color("141b20")
-	steering_wheel.material_override = wheel_mat
-	visual_cavalo.add_child(steering_wheel)
-	steering_wheel.position = Vector3(.42, 1.94, -3.0)
 	var head := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = .14
@@ -147,10 +134,6 @@ func add_cabin() -> void:
 		var front_signal := make_box(visual_cavalo, Vector3(side*1.12, 2.27, -4.18), Vector3(.12, .16, .05), Color("542b0b"))
 		signal_lamps.append(front_signal)
 		make_box(visual_cavalo, Vector3(side*1.43, 2.86, -2.95), Vector3(.32, .23, .16), Color("152b34"))
-	make_box(visual_cavalo, Vector3(0, 1.31, -3.02), Vector3(.72, .045, .04), Color("343d44"))
-	make_box(visual_cavalo, Vector3(.22, 1.35, -3.07), Vector3(.12, .26, .12), Color("0b1015"))
-	make_box(visual_cavalo, Vector3(-.42, 1.85, -1.73), Vector3(.035, .38, .02), Color("b7c9d5"))
-	make_box(visual_cavalo, Vector3(.43, 1.85, -1.73), Vector3(.035, .38, .02), Color("b7c9d5"))
 	cab_eye.position = posicao_camera_cabine
 	visual_cavalo.add_child(cab_eye)
 
@@ -289,6 +272,7 @@ func hold_start(key: String) -> void:
 func toggle_camera() -> void:
 	cockpit_view = not cockpit_view
 	camera.cull_mask = 1 if cockpit_view else 3
+	if is_instance_valid(interior_cabine): interior_cabine.definir_primeira_pessoa(cockpit_view)
 	buttons["CÂMERA"].text = "1ª PESSOA" if cockpit_view else "3ª PESSOA"
 	look = Vector2.ZERO
 	if not cockpit_view:
@@ -332,6 +316,7 @@ func reset() -> void:
 	if audio_caminhao: audio_caminhao.sincronizar_velocidade(speed)
 	if is_instance_valid(carreta): carreta.alinhar()
 	if is_instance_valid(animacao_visual): animacao_visual.reiniciar()
+	if is_instance_valid(interior_cabine): interior_cabine.reiniciar()
 	follow(1, true)
 
 func recuperar() -> void:
@@ -354,6 +339,7 @@ func recuperar_em(destino_transform: Transform3D) -> void:
 	if audio_caminhao: audio_caminhao.sincronizar_velocidade(speed)
 	if is_instance_valid(carreta): carreta.alinhar()
 	if is_instance_valid(animacao_visual): animacao_visual.reiniciar()
+	if is_instance_valid(interior_cabine): interior_cabine.reiniciar()
 	follow(1, true)
 
 func _input(event: InputEvent) -> void:
@@ -479,6 +465,8 @@ func _process(dt: float) -> void:
 	if not paused and GameManager.status_entrega != "falhou" and is_instance_valid(animacao_visual):
 		var aceleracao_visual := (absf(speed) - absf(velocidade_anterior)) / maxf(dt, 0.0001)
 		animacao_visual.atualizar(dt, speed, velocidade_maxima / 3.6, steer, aceleracao_visual, freando_visual, fuel > 0.0)
+	if not paused and is_instance_valid(interior_cabine) and cockpit_view:
+		interior_cabine.atualizar(dt, steer)
 	if audio_caminhao: audio_caminhao.atualizar(dt, speed, velocidade_maxima / 3.6, som_gas, som_freio)
 	follow(dt)
 	hud.queue_redraw()

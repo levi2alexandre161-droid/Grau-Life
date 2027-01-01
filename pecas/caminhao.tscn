@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/truck_audio.gd" id="truck_audio"]
 [ext_resource type="Script" path="res://scripts/truck_visual_feel.gd" id="visual_feel"]
+[ext_resource type="Script" path="res://scripts/cabin_interior.gd" id="cabin_interior"]
 [ext_resource type="AudioStream" path="res://assets/audio/motor_loop.wav" id="som_motor"]
 [ext_resource type="AudioStream" path="res://assets/audio/freio_ar.wav" id="som_freio"]
 [ext_resource type="AudioStream" path="res://assets/audio/impacto.wav" id="som_impacto"]
@@ -133,6 +134,10 @@ height = 0.45
 [node name="Caminhao" type="Node3D" unique_id=962875740]
 
 [node name="VisualCavalo" type="Node3D" parent="."]
+
+[node name="CabinInterior" type="Node3D" parent="VisualCavalo"]
+visible = false
+script = ExtResource("cabin_interior")
 
 [node name="@MeshInstance3D@3" type="MeshInstance3D" parent="VisualCavalo" unique_id=1621683654]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, -1.5)

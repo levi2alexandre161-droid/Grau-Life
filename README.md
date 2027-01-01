@@ -20,6 +20,7 @@ Beta jogável em Godot 4.7.2, feita em GDScript e configurada para o renderizado
 - Cavalo mecânico e carreta low-poly separados, com articulação calculada por script, cabine, motorista simplificado, painel de velocidade/RPM/marcha e câmeras de cabine e terceira pessoa.
 - Aceleração, frenagem, direção, inclinação do chassi, balanço de suspensão visual, rotação das rodas, freio, faróis e setas.
 - A cabine tem balanço, resposta visual à aceleração/frenagem e vibração leve em marcha lenta. Os pivôs dianteiros viram separadamente do giro das rodas; a animação congela durante a pausa.
+- Na primeira pessoa, `CabinInterior` constrói painel, volante, colunas e bancos com formas simples; o volante acompanha a direção. Em terceira pessoa, o interior fica oculto.
 - Ciclo de luz diurna, neblina leve, nuvens low-poly, vegetação, morros, estrada prolongada e um viaduto visual.
 - Em `Rodovia/Atmosfera`, ajuste no Inspector as cores dos três céus, densidade da névoa, intensidade da luz, distância das sombras e condição inicial. A névoa usa o recurso comum do WorldEnvironment e não usa volumetria.
 - Casas coloridas, postes e um ponto de apoio foram adicionados como cenas fixas editáveis no mapa 3D.
@@ -43,6 +44,7 @@ godot --headless --script tests/atmosfera.gd
 godot --headless --script tests/posto.gd
 godot --headless --script tests/carreta.gd
 godot --headless --script tests/visual_caminhao.gd
+godot --headless --script tests/cabine.gd
 ```
 
 Para exportar Web, instale primeiro os modelos de exportação da mesma versão do Godot. Depois:
@@ -62,6 +64,8 @@ Abra `estrada/rodovia.tscn` na vista 3D. A extensão já está em `Rodovia/Estra
 O cavalo `Caminhao` e a instância `Carreta` são irmãos sob `Rodovia`, evitando que a carreta herde a rotação do cavalo. Na cena `pecas/carreta.tscn`, edite o baú e as rodas em relação à origem; no Inspector de `Carreta` ajuste `engate_pos` (local ao cavalo), `pino_rei_pos` (local à carreta), `distancia_engate`, `angulo_max_graus` e `suavizacao_articulacao`. O script de `Rodovia` liga ambos ao iniciar e realinha ao reiniciar ou usar SOCORRO. Se trocar o modelo, alinhe o pino na frente do baú e o engate atrás da cabine.
 
 Em `pecas/caminhao.tscn`, o nó `AnimacaoVisual` usa `scripts/truck_visual_feel.gd` para ajustar os limites da inclinação, vibração e rodas no Inspector. `visual_cabine` aponta para `VisualCavalo`; `eixos_dianteiros` para `VisualCavalo/Eixo0` e `VisualCavalo/Eixo3`; `rodas_giro` para `Giro` em cada um dos quatro eixos e para `Rodovia/Carreta/Roda0` a `Roda3`. Os caminhos da carreta são resolvidos quando a cena principal está aberta; sem carreta, são ignorados. A câmera de cabine é vinculada ao mesmo visual.
+
+O nó `VisualCavalo/CabinInterior` já existe em `pecas/caminhao.tscn`. Selecione-o para ajustar `offset_posicao`, `escala_interior`, o ângulo e a suavização do volante. As peças internas são criadas ao iniciar o jogo e aparecem apenas na visão de primeira pessoa; no editor, o nó e suas propriedades ficam disponíveis, mas as malhas não são criadas até executar.
 
 ## Limitações atuais
 
